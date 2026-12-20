@@ -1,7 +1,6 @@
 # ReviewSense AI - Cloud & Streamlit Community Cloud Dependencies
 # (For local RTX GPU Transformer training/inference, see requirements-local-gpu.txt)
 pandas>=2.2.3,<3.0.0
-pyarrow>=18.0.0,<21.0.0
 requests>=2.32.0,<3.0.0
 scikit-learn>=1.6.0,<2.0.0
 joblib>=1.4.0,<2.0.0
