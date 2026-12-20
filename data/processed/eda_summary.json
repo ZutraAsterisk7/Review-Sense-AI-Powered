@@ -1,0 +1,264 @@
+{
+  "total_preprocessed_rows": 26025,
+  "cleaning_impact": {
+    "input_rows": 26025,
+    "urls_cleaned": 1414,
+    "mentions_cleaned": 996,
+    "malay_redup2_expanded": 631,
+    "elongated_words_normalized": 669,
+    "slang_tokens_normalized": 7212,
+    "dropped_noise_only_rows": 0,
+    "output_rows": 26025
+  },
+  "by_language": {
+    "en": 15569,
+    "ms": 9428,
+    "mixed": 1028
+  },
+  "by_sentiment": {
+    "positive": 11290,
+    "negative": 8060,
+    "neutral": 6675
+  },
+  "by_split": {
+    "train": 18215,
+    "val": 3906,
+    "test": 3904
+  },
+  "language_by_sentiment": {
+    "en": {
+      "negative": 4848,
+      "neutral": 5133,
+      "positive": 5588
+    },
+    "mixed": {
+      "negative": 190,
+      "neutral": 139,
+      "positive": 699
+    },
+    "ms": {
+      "negative": 3022,
+      "neutral": 1403,
+      "positive": 5003
+    }
+  },
+  "aspect_sentiment_breakdown": {
+    "aspect_food": {
+      "total": 17066,
+      "positive": 7206,
+      "neutral": 5089,
+      "negative": 4771
+    },
+    "aspect_service": {
+      "total": 9013,
+      "positive": 3333,
+      "neutral": 2550,
+      "negative": 3130
+    },
+    "aspect_price": {
+      "total": 6103,
+      "positive": 2181,
+      "neutral": 1832,
+      "negative": 2090
+    },
+    "aspect_ambiance": {
+      "total": 5511,
+      "positive": 2340,
+      "neutral": 1760,
+      "negative": 1411
+    }
+  },
+  "token_length_by_language": {
+    "en": {
+      "count": 15569,
+      "mean_tokens": 46.9,
+      "median_tokens": 38.0,
+      "p10_tokens": 9.0,
+      "p90_tokens": 101.0
+    },
+    "mixed": {
+      "count": 1028,
+      "mean_tokens": 26.9,
+      "median_tokens": 21.0,
+      "p10_tokens": 10.0,
+      "p90_tokens": 53.0
+    },
+    "ms": {
+      "count": 9428,
+      "mean_tokens": 16.6,
+      "median_tokens": 14.0,
+      "p10_tokens": 5.0,
+      "p90_tokens": 30.0
+    }
+  },
+  "top_characteristic_terms": {
+    "en_positive": [
+      {
+        "term": "food",
+        "count": 2924
+      },
+      {
+        "term": "good",
+        "count": 2389
+      },
+      {
+        "term": "great",
+        "count": 1747
+      },
+      {
+        "term": "place",
+        "count": 1604
+      },
+      {
+        "term": "service",
+        "count": 1404
+      },
+      {
+        "term": "here",
+        "count": 1013
+      },
+      {
+        "term": "nice",
+        "count": 958
+      },
+      {
+        "term": "delicious",
+        "count": 952
+      },
+      {
+        "term": "restaurant",
+        "count": 888
+      },
+      {
+        "term": "best",
+        "count": 835
+      }
+    ],
+    "en_negative": [
+      {
+        "term": "food",
+        "count": 3114
+      },
+      {
+        "term": "service",
+        "count": 1554
+      },
+      {
+        "term": "good",
+        "count": 1402
+      },
+      {
+        "term": "place",
+        "count": 1236
+      },
+      {
+        "term": "there",
+        "count": 1156
+      },
+      {
+        "term": "restaurant",
+        "count": 987
+      },
+      {
+        "term": "like",
+        "count": 968
+      },
+      {
+        "term": "chicken",
+        "count": 949
+      },
+      {
+        "term": "here",
+        "count": 905
+      },
+      {
+        "term": "all",
+        "count": 884
+      }
+    ],
+    "ms_positive": [
+      {
+        "term": "sedap",
+        "count": 957
+      },
+      {
+        "term": "makanan",
+        "count": 584
+      },
+      {
+        "term": "makan",
+        "count": 427
+      },
+      {
+        "term": "harga",
+        "count": 386
+      },
+      {
+        "term": "kerajaan",
+        "count": 380
+      },
+      {
+        "term": "sangat",
+        "count": 348
+      },
+      {
+        "term": "terbaik",
+        "count": 304
+      },
+      {
+        "term": "memang",
+        "count": 282
+      },
+      {
+        "term": "nasi",
+        "count": 282
+      },
+      {
+        "term": "negara",
+        "count": 270
+      }
+    ],
+    "ms_negative": [
+      {
+        "term": "kerajaan",
+        "count": 512
+      },
+      {
+        "term": "politik",
+        "count": 234
+      },
+      {
+        "term": "rakyat",
+        "count": 228
+      },
+      {
+        "term": "macam",
+        "count": 211
+      },
+      {
+        "term": "apa",
+        "count": 173
+      },
+      {
+        "term": "makan",
+        "count": 153
+      },
+      {
+        "term": "makanan",
+        "count": 153
+      },
+      {
+        "term": "sangat",
+        "count": 150
+      },
+      {
+        "term": "dekat",
+        "count": 149
+      },
+      {
+        "term": "negara",
+        "count": 144
+      }
+    ]
+  }
+}

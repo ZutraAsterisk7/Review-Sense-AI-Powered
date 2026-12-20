@@ -1,0 +1,85 @@
+# ReviewSense AI — Premium Dark AI SaaS Theme Configuration
+# Deep charcoal/navy surfaces with electric blue and subtle purple accents.
+
+[theme]
+base = "dark"
+primaryColor = "#5B5BD6"
+backgroundColor = "#0B0F19"
+secondaryBackgroundColor = "#121826"
+codeBackgroundColor = "#111827"
+textColor = "#F1F5F9"
+linkColor = "#60A5FA"
+borderColor = "#1F2937"
+codeTextColor = "#E2E8F0"
+
+showWidgetBorder = true
+showSidebarBorder = true
+baseRadius = "10px"
+buttonRadius = "8px"
+
+paddingTop = "1.5rem"
+paddingBottom = "2.5rem"
+
+# Clean modern SaaS typography
+font = "'Inter':https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFont = "'Inter':https://fonts.googleapis.com/css2?family=Inter:wght@600;700&display=swap"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
+baseFontSize = 15
+baseFontWeight = 400
+codeFontSize = "0.875rem"
+headingFontSizes = ["28px", "22px", "18px", "16px", "14px", "13px"]
+headingFontWeights = [700, 600, 600, 600, 500, 500]
+metricValueFontSize = "1.85rem"
+metricValueFontWeight = 700
+linkUnderline = false
+
+# Semantic status palette
+greenColor = "#10B981"
+redColor = "#EF4444"
+yellowColor = "#F59E0B"
+orangeColor = "#F59E0B"
+blueColor = "#3B82F6"
+violetColor = "#8B5CF6"
+grayColor = "#94A3B8"
+
+# Consistent ECharts & data visualization palette (electric blue, purple, semantic accents)
+chartCategoricalColors = [
+    "#3B82F6",
+    "#8B5CF6",
+    "#10B981",
+    "#F59E0B",
+    "#EF4444",
+    "#38BDF8",
+    "#A78BFA",
+]
+
+# 10-step sequential palette for confusion matrix heatmaps
+chartSequentialColors = [
+    "#0F172A",
+    "#16213E",
+    "#1E2952",
+    "#263772",
+    "#314799",
+    "#3B5BDB",
+    "#4F6EF7",
+    "#6884FA",
+    "#8EA5FC",
+    "#C3D1FD",
+]
+
+# Dataframe surface polish
+dataframeBorderColor = "#1F2937"
+dataframeHeaderBackgroundColor = "#151C2C"
+dataframeHeaderTextColor = "#F8FAFC"
+
+[theme.sidebar]
+backgroundColor = "#080C14"
+secondaryBackgroundColor = "#111827"
+codeBackgroundColor = "#111827"
+textColor = "#E2E8F0"
+codeTextColor = "#E2E8F0"
+borderColor = "#1E293B"
+primaryColor = "#6366F1"
+linkColor = "#818CF8"
+paddingTop = "0.75rem"
+paddingBottom = "1.5rem"

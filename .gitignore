@@ -1,0 +1,34 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+
+# Jupyter notebooks checkpoints
+.ipynb_checkpoints/
+
+# Raw datasets, intermediate unified CSV, and large >100MB Transformer weights
+# (GitHub rejects files >100MB; Streamlit Cloud runs the lightweight TF-IDF models + full dashboard)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/reviews_unified.csv
+saved_models/distilmbert_sentiment/
+saved_models/xlmr_sentiment/
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

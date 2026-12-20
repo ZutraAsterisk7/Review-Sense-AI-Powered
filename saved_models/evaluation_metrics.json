@@ -1,0 +1,386 @@
+{
+  "splits": {
+    "train": 18215,
+    "val": 3906,
+    "test": 3904
+  },
+  "best_sentiment_model": "xlm_roberta",
+  "sentiment_models": {
+    "tfidf_logreg": {
+      "test_samples": 3904,
+      "accuracy": 0.7049,
+      "macro_precision": 0.689,
+      "macro_recall": 0.6916,
+      "macro_f1": 0.69,
+      "weighted_f1": 0.7066,
+      "inference_total_seconds": 1.434,
+      "inference_ms_per_review": 0.367,
+      "per_class": {
+        "negative": {
+          "precision": 0.6983,
+          "recall": 0.707,
+          "f1": 0.7026,
+          "support": 1208
+        },
+        "neutral": {
+          "precision": 0.5694,
+          "recall": 0.6052,
+          "f1": 0.5868,
+          "support": 1003
+        },
+        "positive": {
+          "precision": 0.7994,
+          "recall": 0.7626,
+          "f1": 0.7805,
+          "support": 1693
+        }
+      },
+      "per_language": {
+        "en": {
+          "support": 2335,
+          "accuracy": 0.7118,
+          "macro_f1": 0.7127
+        },
+        "ms": {
+          "support": 1411,
+          "accuracy": 0.691,
+          "macro_f1": 0.6334
+        },
+        "mixed": {
+          "support": 158,
+          "accuracy": 0.7278,
+          "macro_f1": 0.6344
+        }
+      },
+      "confusion_matrix": [
+        [
+          854,
+          218,
+          136
+        ],
+        [
+          208,
+          607,
+          188
+        ],
+        [
+          161,
+          241,
+          1291
+        ]
+      ],
+      "train_seconds": 11.04
+    },
+    "tfidf_svm": {
+      "test_samples": 3904,
+      "accuracy": 0.7024,
+      "macro_precision": 0.6834,
+      "macro_recall": 0.6711,
+      "macro_f1": 0.6728,
+      "weighted_f1": 0.6945,
+      "inference_total_seconds": 1.169,
+      "inference_ms_per_review": 0.3,
+      "per_class": {
+        "negative": {
+          "precision": 0.6941,
+          "recall": 0.7194,
+          "f1": 0.7065,
+          "support": 1208
+        },
+        "neutral": {
+          "precision": 0.6127,
+          "recall": 0.4606,
+          "f1": 0.5259,
+          "support": 1003
+        },
+        "positive": {
+          "precision": 0.7434,
+          "recall": 0.8334,
+          "f1": 0.7859,
+          "support": 1693
+        }
+      },
+      "per_language": {
+        "en": {
+          "support": 2335,
+          "accuracy": 0.7049,
+          "macro_f1": 0.6976
+        },
+        "ms": {
+          "support": 1411,
+          "accuracy": 0.691,
+          "macro_f1": 0.6006
+        },
+        "mixed": {
+          "support": 158,
+          "accuracy": 0.7658,
+          "macro_f1": 0.6082
+        }
+      },
+      "confusion_matrix": [
+        [
+          869,
+          150,
+          189
+        ],
+        [
+          243,
+          462,
+          298
+        ],
+        [
+          140,
+          142,
+          1411
+        ]
+      ],
+      "train_seconds": 8.37
+    },
+    "distilmbert": {
+      "test_samples": 3904,
+      "accuracy": 0.6742,
+      "macro_precision": 0.6709,
+      "macro_recall": 0.6739,
+      "macro_f1": 0.667,
+      "weighted_f1": 0.6802,
+      "inference_total_seconds": 5.612,
+      "inference_ms_per_review": 1.438,
+      "per_class": {
+        "negative": {
+          "precision": 0.6924,
+          "recall": 0.7045,
+          "f1": 0.6984,
+          "support": 1208
+        },
+        "neutral": {
+          "precision": 0.507,
+          "recall": 0.651,
+          "f1": 0.5701,
+          "support": 1003
+        },
+        "positive": {
+          "precision": 0.8133,
+          "recall": 0.6663,
+          "f1": 0.7325,
+          "support": 1693
+        }
+      },
+      "per_language": {
+        "en": {
+          "support": 2335,
+          "accuracy": 0.7049,
+          "macro_f1": 0.7058
+        },
+        "ms": {
+          "support": 1411,
+          "accuracy": 0.6208,
+          "macro_f1": 0.5953
+        },
+        "mixed": {
+          "support": 158,
+          "accuracy": 0.6962,
+          "macro_f1": 0.6534
+        }
+      },
+      "confusion_matrix": [
+        [
+          851,
+          259,
+          98
+        ],
+        [
+          189,
+          653,
+          161
+        ],
+        [
+          189,
+          376,
+          1128
+        ]
+      ],
+      "train_seconds": 439.88
+    },
+    "xlm_roberta": {
+      "test_samples": 3904,
+      "accuracy": 0.7643,
+      "macro_precision": 0.7485,
+      "macro_recall": 0.749,
+      "macro_f1": 0.7486,
+      "weighted_f1": 0.7656,
+      "inference_total_seconds": 10.358,
+      "inference_ms_per_review": 2.653,
+      "per_class": {
+        "negative": {
+          "precision": 0.7913,
+          "recall": 0.7724,
+          "f1": 0.7817,
+          "support": 1208
+        },
+        "neutral": {
+          "precision": 0.6131,
+          "recall": 0.6461,
+          "f1": 0.6291,
+          "support": 1003
+        },
+        "positive": {
+          "precision": 0.8411,
+          "recall": 0.8287,
+          "f1": 0.8349,
+          "support": 1693
+        }
+      },
+      "per_language": {
+        "en": {
+          "support": 2335,
+          "accuracy": 0.7585,
+          "macro_f1": 0.7576
+        },
+        "ms": {
+          "support": 1411,
+          "accuracy": 0.769,
+          "macro_f1": 0.7222
+        },
+        "mixed": {
+          "support": 158,
+          "accuracy": 0.8101,
+          "macro_f1": 0.7394
+        }
+      },
+      "confusion_matrix": [
+        [
+          933,
+          195,
+          80
+        ],
+        [
+          170,
+          648,
+          185
+        ],
+        [
+          76,
+          214,
+          1403
+        ]
+      ],
+      "train_seconds": 1143.91
+    }
+  },
+  "aspect_model": {
+    "train_seconds": 7.51,
+    "overall_test": {
+      "samples": 3904,
+      "macro_f1": 0.9496,
+      "exact_match_accuracy": 0.877,
+      "per_aspect": {
+        "food": {
+          "column": "aspect_food",
+          "accuracy": 0.9539,
+          "precision": 0.972,
+          "recall": 0.9576,
+          "f1": 0.9648,
+          "positive_support": 2573
+        },
+        "service": {
+          "column": "aspect_service",
+          "accuracy": 0.9649,
+          "precision": 0.9443,
+          "recall": 0.956,
+          "f1": 0.9501,
+          "positive_support": 1365
+        },
+        "price": {
+          "column": "aspect_price",
+          "accuracy": 0.9769,
+          "precision": 0.9467,
+          "recall": 0.9569,
+          "f1": 0.9518,
+          "positive_support": 928
+        },
+        "ambiance": {
+          "column": "aspect_ambiance",
+          "accuracy": 0.9728,
+          "precision": 0.9342,
+          "recall": 0.9294,
+          "f1": 0.9318,
+          "positive_support": 779
+        }
+      }
+    },
+    "human_annotated_semeval_test": {
+      "samples": 317,
+      "macro_f1": 0.833,
+      "exact_match_accuracy": 0.694,
+      "per_aspect": {
+        "food": {
+          "column": "aspect_food",
+          "accuracy": 0.8233,
+          "precision": 0.9571,
+          "recall": 0.8105,
+          "f1": 0.8777,
+          "positive_support": 248
+        },
+        "service": {
+          "column": "aspect_service",
+          "accuracy": 0.9211,
+          "precision": 0.7273,
+          "recall": 0.9846,
+          "f1": 0.8366,
+          "positive_support": 65
+        },
+        "price": {
+          "column": "aspect_price",
+          "accuracy": 0.9401,
+          "precision": 0.5714,
+          "recall": 0.96,
+          "f1": 0.7164,
+          "positive_support": 25
+        },
+        "ambiance": {
+          "column": "aspect_ambiance",
+          "accuracy": 0.9779,
+          "precision": 0.8421,
+          "recall": 0.9697,
+          "f1": 0.9014,
+          "positive_support": 33
+        }
+      }
+    }
+  },
+  "transformer_training": {
+    "checkpoint_Source": "C:\\Projects\\ReviewSense-AI\\saved_models\\xlmr_sentiment",
+    "device_used": "cuda (NVIDIA GeForce RTX 2050)",
+    "fp16_enabled": true,
+    "epochs": 3,
+    "best_epoch": 3,
+    "best_val_macro_f1": 0.7493,
+    "total_train_seconds": 1143.91,
+    "epoch_history": [
+      {
+        "epoch": 1.0,
+        "train_loss": 0.6727,
+        "val_loss": 0.6333,
+        "val_accuracy": 0.7284,
+        "val_macro_f1": 0.7211,
+        "seconds": 377.0
+      },
+      {
+        "epoch": 2.0,
+        "train_loss": 0.5048,
+        "val_loss": 0.6373,
+        "val_accuracy": 0.7547,
+        "val_macro_f1": 0.7407,
+        "seconds": 410.83
+      },
+      {
+        "epoch": 3.0,
+        "train_loss": 0.3824,
+        "val_loss": 0.6372,
+        "val_accuracy": 0.765,
+        "val_macro_f1": 0.7493,
+        "seconds": 331.32
+      }
+    ]
+  }
+}

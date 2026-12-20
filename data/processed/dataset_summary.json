@@ -1,0 +1,38 @@
+{
+  "total_rows": 26025,
+  "by_split": {
+    "train": 18215,
+    "val": 3906,
+    "test": 3904
+  },
+  "by_language": {
+    "en": 15518,
+    "ms": 9538,
+    "mixed": 969
+  },
+  "by_sentiment": {
+    "positive": 11290,
+    "negative": 8060,
+    "neutral": 6675
+  },
+  "by_source_dataset": {
+    "malaysia_google_reviews": 9066,
+    "multilingual_sentiments_malay": 6666,
+    "yelp_review_full": 4497,
+    "malaysia_tripadvisor_reviews": 3777,
+    "semeval_2014_restaurants": 2019
+  },
+  "by_aspect_label_source": {
+    "lexicon_weak": 24006,
+    "human_annotated": 2019
+  },
+  "aspect_mentions": {
+    "aspect_food": 17066,
+    "aspect_service": 9013,
+    "aspect_price": 6103,
+    "aspect_ambiance": 5511
+  },
+  "rows_with_at_least_one_aspect": 19441,
+  "avg_char_length": 198.8,
+  "avg_word_count": 34.7
+}

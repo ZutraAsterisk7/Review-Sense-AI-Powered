@@ -1,0 +1,16 @@
+# ReviewSense AI - Local Windows GPU Dependencies (CUDA 12.8)
+# ---------------------------------------------------------------
+--extra-index-url https://download.pytorch.org/whl/cu128
+
+# Stage 1 & 2 - Bilingual Dataset & Preprocessing:
+pandas>=2.2.3,<3.0.0
+pyarrow>=18.0.0,<21.0.0
+requests>=2.32.0,<3.0.0
+
+# Stage 3 - Classical ML & Multilingual Transformer Modeling:
+scikit-learn>=1.6.0,<2.0.0
+torch==2.11.0+cu128
+transformers>=4.48.0,<6.0.0
+
+# Stage 4 - Interactive Web Dashboard:
+streamlit>=1.40.0,<2.0.0
