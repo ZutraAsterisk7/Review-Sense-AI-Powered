@@ -48,6 +48,16 @@ ASPECT_KEYWORDS: dict[str, tuple[str, ...]] = {
         "check", "reasonable", "budget", "money", "charge", "charged", "discount",
         # Bahasa Melayu
         "harga", "mahal", "murah", "berbaloi", "berpatutan", "bajet", "kos", "bil",
+        "duit", "wang", "bayar", "bayaran", "caj", "diskaun", "promosi", "tip",
+    ),
+    "aspect_price": (
+        # English
+        "price", "prices", "priced", "pricey", "expensive", "overpriced", "cheap",
+        "inexpensive", "affordable", "worth", "value", "cost", "costs", "bill",
+        "check", "reasonable", "budget", "money", "charge", "charged", "discount",
+        "tip",
+        # Bahasa Melayu
+        "harga", "mahal", "murah", "berbaloi", "berpatutan", "bajet", "kos", "bil",
         "duit", "wang", "bayar", "bayaran", "caj", "diskaun", "promosi",
     ),
     "aspect_ambiance": (
@@ -113,12 +123,115 @@ def detect_aspects_lexicon(text: str) -> dict[str, int]:
         for aspect, pattern in _ASPECT_PATTERNS.items()
     }
 
+def find_aspect_matches(text: str) -> dict[str, list[dict[str, int | str]]]:
+    """Find all bilingual aspect keyword matches and their character positions."""
+    matches: dict[str, list[dict[str, int | str]]] = {}
+
+    for aspect, pattern in _ASPECT_PATTERNS.items():
+        matches[aspect] = [
+            {
+                "text": match.group(0),
+                "start": match.start(),
+                "end": match.end(),
+            }
+            for match in pattern.finditer(text)
+        ]
+
+    return matches
+
+
+
 
 def map_semeval_aspect_terms(terms: Iterable[str]) -> dict[str, int]:
-    """Map human-annotated SemEval restaurant aspect terms to our 4 canonical categories."""
-    joined_terms = " ; ".join(str(t) for t in terms if t)
-    mapped = detect_aspects_lexicon(joined_terms)
+    """Map SemEval annotated aspect terms to the four canonical categories."""
+
+    # Exact phrase mappings take priority over individual keyword matches.
+    phrase_overrides = {
+        "beverage manager": {"aspect_service"},
+        "table service": {"aspect_service"},
+        "dinner location": {"aspect_ambiance"},
+        "fast food": {"aspect_food"},
+        "indian fast food": {"aspect_food"},
+        "menu prices": {"aspect_price"},
+        "sushi chef": {"aspect_service"},
+        "half price sushi deal": {"aspect_food", "aspect_price"},
+    }
+
+    additional_keywords = {
+        "aspect_food": {
+            "wine", "wine list", "bagel", "bagels", "appetizers",
+            "specials", "cheese", "ingredients", "cuisine", "dim sum",
+            "bread", "entree", "entrees", "beer", "brunch", "salads",
+            "crust", "dumplings", "rolls", "toppings", "sake",
+            "main course", "water", "glass of wine", "tuna",
+            "wine selection", "foods", "pastas", "sandwiches",
+            "flavors", "vegetables", "eats", "sides", "fries",
+            "salmon", "beers", "kitchen", "plate", "scallops",
+            "meat", "fried dumplings", "hot dogs", "serving",
+            "sauces", "oil", "pad thai", "oysters", "garlic",
+            "sashimi", "bottle of wine", "soups", "mussels",
+            "courses", "pickles", "lobster sandwich", "seasoning",
+            "naan", "pizzas", "tiramisu", "caviar", "thai", "quantity",
+            "desserts", "wines", "calamari", "bacon",
+            "dinners", "roll", "cream cheese", "butter",
+            "baby pizzas", "spring rolls", "lettuce",
+            "gnocchi", "eggplant parmesan", "summer rolls", 
+            "pepper", "plates", "glasses of wine", "lamb",
+            "shredded cheese", "dosa", "bistro fare",
+            "cream cheeses", "sake martini", "spreads",
+            "eggplant", "lox", "pastrami", "garlic naan",
+            "sangria", "champagne", "goat cheese",
+            "creme brulee", "sugar", "tastes", "cheesecake",
+            "martini", "squid", "thai cuisine", "buffet",
+            "dumpling", "spice", "pie", "indian",
+            "chocolate sampler", "meats", "bruschetta",
+            "panini", "filet", "course", "congee",
+            "pita", "slice", "lobster bisque",
+            "wines by the glass", "cheese fondue",
+            "sandwich",
+        },
+        "aspect_service": {
+            "reservations", "waiters", "waitresses", "waitstaff",
+            "bartender", "owner", "owners", "management",
+            "employees", "busboy", "seated", "chefs", "crew",
+        },
+        "aspect_ambiance": {
+            "space", "setting", "room", "seats", "ceiling",
+            "noise", "dining experience", "bar", "dining",
+            "surroundings", "back garden", "live jazz",
+            "door", "crowd", "noise level", "entertainment",
+            "bar scene", "atmoshere", "bathroom",
+        },
+    }
+
+    mapped = detect_aspects_lexicon("")
+
+    for term in terms:
+        normalized = str(term).strip().lower()
+
+        if not normalized:
+            continue
+
+        # Apply exact phrase override first.
+        if normalized in phrase_overrides:
+            for category in phrase_overrides[normalized]:
+                mapped[category] = 1
+            continue
+
+        # Fall back to the original lexicon.
+        original_mapping = detect_aspects_lexicon(normalized)
+
+        for category in mapped:
+            if original_mapping.get(category, 0):
+                mapped[category] = 1
+
+        # Check additional curated keywords.
+        for category, keywords in additional_keywords.items():
+            if normalized in keywords:
+                mapped[category] = 1
+
     return mapped
+
 
 
 def classify_language_code(text: str, default_lang: str) -> str:

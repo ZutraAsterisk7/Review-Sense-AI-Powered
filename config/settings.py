@@ -57,6 +57,9 @@ PROCESSED_DATA_DIR = DATA_DIR / "processed"
 UNIFIED_DATASET_PATH = PROCESSED_DATA_DIR / "reviews_unified.csv"
 PREPROCESSED_DATASET_PATH = PROCESSED_DATA_DIR / "reviews_preprocessed.csv"
 DATASET_SUMMARY_PATH = PROCESSED_DATA_DIR / "dataset_summary.json"
+SEMEVAL_ABSA_DATASET_PATH = (
+    PROCESSED_DATA_DIR / "semeval_aspect_sentiment.csv"
+)
 EDA_SUMMARY_PATH = PROCESSED_DATA_DIR / "eda_summary.json"
 EDA_REPORT_PATH = DOCS_DIR / "EDA_REPORT.md"
 SAVED_MODELS_DIR = BASE_DIR / "saved_models"

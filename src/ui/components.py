@@ -160,31 +160,47 @@ def render_prediction_results(
         icon = ASPECT_ICONS.get(detail.aspect, ":material/label:")
         with col.container(border=True, height="stretch"):
             st.markdown(f"**{icon} {detail.display_name}**")
-            if detail.mentioned and detail.sentiment:
-                b_color, b_icon = SENTIMENT_BADGE_CONFIG.get(
-                    detail.sentiment, ("gray", ":material/info:")
-                )
-                st.badge(
-                    f"{detail.display_name}: {detail.sentiment.capitalize()}",
-                    icon=b_icon,
-                    color=b_color,
-                )
-                st.caption(
-                    f"Detection: **{detail.detection_confidence * 100:.0f}%** · "
-                    f"Polarity: **{(detail.sentiment_confidence or 0.0) * 100:.0f}%**"
-                )
+            if detail.mentioned:
+                if detail.sentiment:
+                    b_color, b_icon = SENTIMENT_BADGE_CONFIG.get(
+                        detail.sentiment, ("gray", ":material/info:")
+                    )
+                    st.badge(
+                        f"{detail.display_name}: {detail.sentiment.capitalize()}",
+                        icon=b_icon,
+                        color=b_color,
+                    )
+                    st.caption(
+                        f"Detection: **{detail.detection_confidence * 100:.0f}%** · "
+                        f"Polarity: **{(detail.sentiment_confidence or 0.0) * 100:.0f}%**"
+                    )
+                else:
+                    st.badge(
+                        "Mentioned · Sentiment unavailable",
+                        icon=":material/info:",
+                        color="orange",
+                    )
+                    st.caption(
+                        f"Detection: **{detail.detection_confidence * 100:.0f}%** · "
+                        "No independent sentiment evidence found."
+                    )
+
                 if detail.evidence_clause:
                     snippet = detail.evidence_clause
                     if len(snippet) > 78:
                         snippet = snippet[:75] + "..."
                     st.caption(f"*\"{snippet}\"*")
+
             else:
-                st.badge("Not mentioned", icon=":material/horizontal_rule:", color="gray")
+                st.badge(
+                    "Not mentioned",
+                    icon=":material/horizontal_rule:",
+                    color="gray",
+                )
                 st.caption(
                     f"Detection score: {detail.detection_confidence * 100:.0f}% "
                     f"(below {aspect_threshold * 100:.0f}%)"
                 )
-
     # 3. Confidence visualizations side-by-side
     viz_left, viz_right = st.columns(2)
     with viz_left.container(border=True, height="stretch"):

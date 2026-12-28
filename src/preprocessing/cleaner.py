@@ -137,7 +137,7 @@ _MALAY_CONTEXT_CUES_RE = re.compile(
     r"kedai|kdai|harga|hrga|mahal|mhl|murah|mrh|servis|svs|lambat|lmbt|meja|"
     r"kotor|bersih|tapi|tp|tetapi|sangat|sgt|memang|mmg|dekat|kt|ini|ni|itu|tu|"
     r"langsung|berbaloi|layanan|pekerja|aku|saya|rasa|bishe|bise|biasa|dorg|dorang|"
-    r"padu|mantap|ngam|ciput|hambar|lemau|je|jer|lah)\b",
+    r"padu|mantap|ngam|ciput|kayangan|hambar|lemau|je|jer|lah)\b",
     flags=re.IGNORECASE,
 )
 _WORD_TOKEN_RE = re.compile(r"\b[A-Za-z]+\b")

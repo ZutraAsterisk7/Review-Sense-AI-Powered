@@ -263,6 +263,121 @@ def load_yelp_restaurants(
     return pd.DataFrame(records)
 
 
+def load_semeval_aspect_sentiment(
+    raw_dir: Path = RAW_DATA_DIR,
+) -> pd.DataFrame:
+    """
+    Build a separate aspect-level sentiment dataset from SemEval annotations.
+
+    Preserves original aspect terms and sentiment labels while excluding
+    ambiguous mappings, duplicate annotations, and inconsistent labels.
+    """
+
+    parquet_path = download_if_missing(
+        SEMEVAL_TRAIN_URL,
+        raw_dir / "semeval_2014_restaurants_train.parquet",
+    )
+
+    raw_df = pd.read_parquet(parquet_path)
+
+    # Normalize annotation fields.
+    raw_df["text"] = raw_df["text"].astype(str).str.strip()
+    raw_df["span"] = raw_df["span"].astype(str).str.strip()
+    raw_df["label"] = (
+        raw_df["label"].astype(str).str.strip().str.lower()
+    )
+
+    raw_df = raw_df[
+        (raw_df["text"] != "")
+        & (raw_df["span"] != "")
+    ].copy()
+
+    # Remove exact duplicate annotation rows.
+    raw_df = raw_df.drop_duplicates(
+        subset=["text", "span", "label", "ordinal"]
+    ).copy()
+
+    # Map each original aspect term.
+    def get_single_category(span: str) -> str | None:
+        mapped = map_semeval_aspect_terms([span])
+
+        categories = [
+            category
+            for category, value in mapped.items()
+            if value == 1
+        ]
+
+        # Exclude unmapped and multi-category annotations.
+        if len(categories) != 1:
+            return None
+
+        return categories[0].replace("aspect_", "")
+
+    raw_df["aspect_category"] = raw_df["span"].apply(
+        get_single_category
+    )
+
+    raw_df = raw_df[
+        raw_df["aspect_category"].notna()
+    ].copy()
+
+    # Group annotations by review and canonical aspect category.
+    records: list[dict[str, Any]] = []
+
+    grouped = raw_df.groupby(
+        ["text", "aspect_category"],
+        sort=False,
+    )
+
+    for (text, category), group in grouped:
+
+        labels = set(group["label"].tolist())
+
+        # Exclude explicit conflict labels.
+        if "conflict" in labels:
+            continue
+
+        # Keep only groups with exactly one distinct polarity.
+        if len(labels) != 1:
+            continue
+
+        sentiment = next(iter(labels))
+
+        if sentiment not in SENTIMENT_TO_ID:
+            continue
+
+        # Preserve all unique original annotated aspect terms.
+        aspect_terms = list(
+            dict.fromkeys(group["span"].tolist())
+        )
+
+        records.append(
+            {
+                "text": text,
+                "aspect_category": category,
+                "aspect_term": " | ".join(aspect_terms),
+                "sentiment": sentiment,
+                "sentiment_id": SENTIMENT_TO_ID[sentiment],
+                "source_dataset": "semeval_2014_restaurants",
+            }
+        )
+
+    result = pd.DataFrame(
+        records,
+        columns=[
+            "text",
+            "aspect_category",
+            "aspect_term",
+            "sentiment",
+            "sentiment_id",
+            "source_dataset",
+        ],
+    )
+
+    return result
+
+
+
 def load_malay_sentiments(raw_dir: Path = RAW_DATA_DIR) -> pd.DataFrame:
     """Load Bahasa Melayu & code-switched Malaysian 3-class sentiment records."""
     frames: list[pd.DataFrame] = []
