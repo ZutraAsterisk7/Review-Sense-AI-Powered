@@ -26,6 +26,7 @@ data/raw/*
 data/processed/reviews_unified.csv
 saved_models/distilmbert_sentiment/
 saved_models/xlmr_sentiment/
+saved_models/*.zip
 
 # IDE & OS files
 .vscode/

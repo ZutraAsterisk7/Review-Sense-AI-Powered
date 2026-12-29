@@ -1,7 +1,8 @@
-# ReviewSense AI - Cloud & Streamlit Community Cloud Dependencies
+# ReviewSense AI - Core & Gradio Web Portal Dependencies
 # (For local RTX GPU Transformer training/inference, see requirements-local-gpu.txt)
 pandas>=2.2.3,<3.0.0
 requests>=2.32.0,<3.0.0
 scikit-learn>=1.6.0,<2.0.0
 joblib>=1.4.0,<2.0.0
-streamlit>=1.40.0,<2.0.0
+gradio>=5.0.0,<7.0.0
+matplotlib>=3.8.0,<4.0.0

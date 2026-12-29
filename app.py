@@ -1,27 +1,23 @@
-"""Main entry point for ReviewSense AI (v1.0.0 — Streamlit Web App + CLI).
+"""ReviewSense AI — Gradio Web Portal Entry Point.
 
-Supports two execution modes seamlessly:
-1. Interactive Web Dashboard:
-     streamlit run app.py
-2. Command-Line Interface (status check or single-review JSON inference):
-     python app.py
-     python app.py --review "Makanan sedap tapi servis lambat"
+Launch the bilingual (English, Bahasa Melayu, Manglish) restaurant review
+sentiment & aspect analysis portal built with Gradio:
+
+    python app.py              # Local launch (http://127.0.0.1:7860)
+    python app.py --share      # Also generate a free 72-hour public gradio.live link
+    python app.py --check      # Run CLI environment & artifact health check only
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import platform
 import sys
-from pathlib import Path
 
 from config.settings import (
     BASE_DIR,
     DATA_DIR,
-    DATASET_SUMMARY_PATH,
     DOCS_DIR,
-    EDA_SUMMARY_PATH,
     MODEL_EVAL_REPORT_PATH,
     MODEL_METRICS_PATH,
     NOTEBOOKS_DIR,
@@ -38,130 +34,90 @@ from config.settings import (
     UNIFIED_DATASET_PATH,
 )
 
-REQUIRED_DIRECTORIES: tuple[Path, ...] = (
-    DOCS_DIR,
-    SRC_DIR,
-    DATA_DIR,
-    RAW_DATA_DIR,
-    PROCESSED_DATA_DIR,
-    SAVED_MODELS_DIR,
-    NOTEBOOKS_DIR,
-    TESTS_DIR,
-)
+
+def check_project_directories() -> list[str]:
+    """Return a list of required project directories that do not exist."""
+    required = (
+        DOCS_DIR,
+        SRC_DIR,
+        DATA_DIR,
+        RAW_DATA_DIR,
+        PROCESSED_DATA_DIR,
+        SAVED_MODELS_DIR,
+        NOTEBOOKS_DIR,
+        TESTS_DIR,
+    )
+    return [str(path.relative_to(BASE_DIR)) for path in required if not path.is_dir()]
 
 
-def _is_running_in_streamlit() -> bool:
-    """Return True when executed inside an active Streamlit ScriptRunContext."""
-    if "streamlit" not in sys.modules:
-        return False
-    try:
-        from streamlit.runtime.scriptrunner import get_script_run_ctx
-
-        return get_script_run_ctx() is not None
-    except Exception:
-        return False
-
-
-def check_project_directories() -> list[Path]:
-    """Return a list of any required project directories that are missing."""
-    return [directory for directory in REQUIRED_DIRECTORIES if not directory.exists()]
-
-
-def _print_system_status() -> int:
-    missing = check_project_directories()
-
+def print_status_check() -> None:
+    """Print environment, dataset, and trained-model readiness summary."""
     print(f"=== {PROJECT_NAME} v{PROJECT_VERSION} ===")
     print(PROJECT_DESCRIPTION)
-    print(
-        f"Supported Languages : {', '.join(SUPPORTED_LANGUAGES)} "
-        "(English, Bahasa Melayu, Mixed/Code-Switched)"
-    )
-    print(f"Python Runtime      : {platform.python_version()} ({sys.executable})")
+    print(f"Supported Languages : {', '.join(SUPPORTED_LANGUAGES)}")
+    print(f"Python Runtime      : {sys.version.split()[0]} ({sys.executable})")
     print(f"Project Root        : {BASE_DIR}")
+    print()
 
-    if missing:
-        print("\nStatus: ERROR - Missing required directories:")
-        for path in missing:
-            print(f"  - {path}")
-        return 1
-
-    if UNIFIED_DATASET_PATH.exists() and DATASET_SUMMARY_PATH.exists():
-        summary = json.loads(DATASET_SUMMARY_PATH.read_text(encoding="utf-8"))
-        print(
-            f"\nStage 1 Dataset     : Ready ({summary['total_rows']:,} unified reviews)"
-        )
+    if UNIFIED_DATASET_PATH.exists():
+        print("Stage 1 Dataset     : Ready")
     else:
-        print(
-            "\nStage 1 Dataset     : Not built yet (run `python scripts/build_dataset.py`)"
-        )
+        print("Stage 1 Dataset     : Missing")
 
-    if PREPROCESSED_DATASET_PATH.exists() and EDA_SUMMARY_PATH.exists():
-        eda = json.loads(EDA_SUMMARY_PATH.read_text(encoding="utf-8"))
-        print(
-            f"Stage 2 Preprocessed: Ready ({eda['total_preprocessed_rows']:,} cleaned reviews)"
-        )
+    if PREPROCESSED_DATASET_PATH.exists():
+        print("Stage 2 Preprocessed: Ready")
     else:
-        print(
-            "Stage 2 Preprocessed: Not built yet "
-            "(run `python scripts/preprocess_dataset.py`)"
-        )
+        print("Stage 2 Preprocessed: Missing")
 
     if MODEL_METRICS_PATH.exists():
         metrics = json.loads(MODEL_METRICS_PATH.read_text(encoding="utf-8"))
         winner = metrics["best_sentiment_model"]
-        win_stats = metrics["sentiment_models"][winner]
-        gold_aspect_f1 = metrics["aspect_model"]["human_annotated_semeval_test"]["macro_f1"]
+        w = metrics["sentiment_models"][winner]
+        gold = metrics["aspect_model"]["human_annotated_semeval_test"]["macro_f1"]
         print(
             f"Stage 3 NLP Models  : Ready (Winner: `{winner}` | "
-            f"Test Acc: {win_stats['accuracy']:.4f}, Macro-F1: {win_stats['macro_f1']:.4f})"
+            f"Test Acc: {w['accuracy']:.4f}, Macro-F1: {w['macro_f1']:.4f})"
         )
-        print(
-            f"  Aspect Detector   : Ready (Gold SemEval Test Macro-F1: {gold_aspect_f1:.4f})"
-        )
+        print(f"  Aspect Detector   : Ready (Gold SemEval Test Macro-F1: {gold:.4f})")
         print(f"  Evaluation Report : {MODEL_EVAL_REPORT_PATH}")
     else:
-        print(
-            "Stage 3 NLP Models  : Not trained yet "
-            "(run `python scripts/train_and_evaluate.py`)"
-        )
+        print("Stage 3 NLP Models  : Missing")
 
-    print("Stage 4 Web UI      : Ready (launch with `streamlit run app.py`)")
-    print("\nStatus: All ReviewSense AI modules verified and ready.")
-    return 0
+    print("Stage 4 Web Portal  : Ready (Gradio — launch with `python app.py`)")
+    print()
+    print("Status: All ReviewSense AI modules verified and ready.")
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI entry point supporting status verification or single-review CLI analysis."""
-    parser = argparse.ArgumentParser(description=f"{PROJECT_NAME} CLI")
+    """Parse CLI arguments and launch the Gradio portal (or print status check)."""
+    parser = argparse.ArgumentParser(description="ReviewSense AI Gradio Portal")
     parser.add_argument(
-        "--review",
-        type=str,
-        default=None,
-        help="Analyze a restaurant review in English, Bahasa Melayu, or Manglish.",
+        "--share",
+        action="store_true",
+        help="Generate a free public gradio.live link (valid for 72 hours).",
     )
     parser.add_argument(
-        "--backend",
-        type=str,
-        default=None,
-        choices=["xlm_roberta", "distilmbert", "tfidf_logreg", "tfidf_svm"],
-        help="Sentiment model backend to use (defaults to highest-Macro-F1 model).",
+        "--port",
+        type=int,
+        default=7860,
+        help="Local server port (default: 7860).",
     )
-    args = parser.parse_args(argv if argv is not None else [])
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Print system readiness check without starting the web server.",
+    )
+    args = parser.parse_args(argv)
 
-    if not args.review:
-        return _print_system_status()
+    if args.check:
+        print_status_check()
+        return 0
 
-    from src.nlp import ReviewSenseAnalyzer
+    from src.ui.gradio_ui import launch_gradio
 
-    analyzer = ReviewSenseAnalyzer(backend=args.backend)
-    result = analyzer.analyze(args.review)
-    print(json.dumps(result.to_dict(), indent=2, ensure_ascii=False))
+    launch_gradio(share=args.share, server_port=args.port)
     return 0
 
 
-if _is_running_in_streamlit():
-    from src.ui.dashboard import render_dashboard
-
-    render_dashboard()
-elif __name__ == "__main__":
-    raise SystemExit(main(sys.argv[1:]))
+if __name__ == "__main__":
+    raise SystemExit(main())

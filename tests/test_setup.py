@@ -38,10 +38,7 @@ class TestProjectSetup(unittest.TestCase):
             "src.models.evaluation",
             "src.ui",
             "src.ui.batch",
-            "src.ui.state",
-            "src.ui.charts",
-            "src.ui.components",
-            "src.ui.dashboard",
+            "src.ui.gradio_ui",
             "src.nlp.aspect_sentiment",
             "src.nlp.assistant_engine",
             "src.utils",
@@ -52,7 +49,7 @@ class TestProjectSetup(unittest.TestCase):
                 self.assertIsNotNone(module)
 
     def test_app_entry_point_succeeds(self) -> None:
-        exit_code = app.main()
+        exit_code = app.main(["--check"])
         self.assertEqual(exit_code, 0)
 
 

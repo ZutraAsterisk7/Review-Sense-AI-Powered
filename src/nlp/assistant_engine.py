@@ -42,10 +42,15 @@ class AssistantReply:
 
 
 STARTER_SUGGESTIONS: dict[str, str] = {
-    ":blue[:material/leaderboard:] Best performing model?": "Which model performs best on English and Bahasa Melayu?",
-    ":violet[:material/summarize:] Summarize my analyzed reviews": "Summarize the reviews I have analyzed in this session.",
-    ":green[:material/translate:] How are Malay slang & Manglish handled?": "How does ReviewSense AI handle Bahasa Melayu slang and Manglish?",
-    ":orange[:material/upload_file:] How do I upload a batch CSV?": "What CSV format is supported in the Batch Analyzer?",
+    "Best performing model?": "Which model performs best on English and Bahasa Melayu?",
+    "What is ReviewSense AI?": "What is ReviewSense AI and what problem does it solve?",
+    "How do I analyze a review?": "How do I use the Live Analyzer to test a review?",
+    "How are Malay slang & Manglish handled?": "How does ReviewSense AI handle Bahasa Melayu slang and Manglish?",
+    "What datasets were used?": "What datasets and sources are in the unified corpus?",
+    "What aspects are detected?": "What restaurant aspects does ReviewSense AI analyze?",
+    "How do I upload a batch CSV?": "What CSV format is supported in the Batch CSV tab?",
+    "What are the system limitations?": "What are the limitations of ReviewSense AI?",
+    "Summarize my analyzed reviews": "Summarize the reviews I have analyzed in this session.",
 }
 
 
@@ -184,19 +189,11 @@ def answer_assistant_query(
                 answer_markdown="\n\n".join(sections),
                 evidence_steps=steps,
                 recommended_pages=[
-                    (
-                        "app_pages/live_analyzer.py",
-                        "Live Analyzer",
-                        ":material/psychology:",
-                    ),
-                    (
-                        "app_pages/batch_analyzer.py",
-                        "Batch Analyzer",
-                        ":material/upload_file:",
-                    ),
+                    ("live", "Go to Live Analyzer", "⚡"),
+                    ("batch", "Go to Batch CSV", "📄"),
                 ],
                 followups={
-                    "Check corpus-wide complaints": "What are the most common aspects in the 13,182-review dataset?",
+                    "Check corpus dataset overview": "What datasets and sources are in the unified corpus?",
                     "Model accuracy details": "Which model performs best on English and Bahasa Melayu?",
                 },
             )
@@ -216,20 +213,12 @@ def answer_assistant_query(
                 }
             ],
             recommended_pages=[
-                (
-                    "app_pages/live_analyzer.py",
-                    "Go to Live Analyzer",
-                    ":material/psychology:",
-                ),
-                (
-                    "app_pages/batch_analyzer.py",
-                    "Go to Batch Analyzer",
-                    ":material/upload_file:",
-                ),
+                ("live", "Go to Live Analyzer", "⚡"),
+                ("batch", "Go to Batch CSV", "📄"),
             ],
             followups={
                 "Analyze a sample review now": "Analyze: Makanan sangat sedap, tapi servis agak lambat.",
-                "Explore 13,182-review dataset": "What are the most common aspects in the 13,182-review dataset?",
+                "What datasets were used?": "What datasets and sources are in the unified corpus?",
             },
         )
 
@@ -294,11 +283,7 @@ def answer_assistant_query(
                 }
             ],
             recommended_pages=[
-                (
-                    "app_pages/benchmark.py",
-                    "View Model Performance & Confusion Matrices",
-                    ":material/leaderboard:",
-                )
+                ("about", "Go to About & Models", "📊"),
             ],
             followups={
                 "How are Malay slang words normalized?": "How does ReviewSense AI handle Bahasa Melayu slang and Manglish?",
@@ -325,15 +310,11 @@ def answer_assistant_query(
                 }
             ],
             recommended_pages=[
-                (
-                    "app_pages/batch_analyzer.py",
-                    "Open Batch CSV Analyzer",
-                    ":material/upload_file:",
-                )
+                ("batch", "Go to Batch CSV", "📄"),
             ],
             followups={
                 "Summarize my session results": "Summarize the reviews I have analyzed in this session.",
-                "View dataset insights": "What are the most common aspects in the 13,182-review dataset?",
+                "What datasets were used?": "What datasets and sources are in the unified corpus?",
             },
         )
 
@@ -350,12 +331,12 @@ def answer_assistant_query(
                 "- **Language identification**: Combines disjoint English and Bahasa Melayu lexical markers, "
                 "productive Malay affixes (`meng-`, `ber-`, `per-...-an`, `-lah`, `-nya`), and hyphenated reduplications "
                 "to classify reviews into **English (`en`)**, **Bahasa Melayu (`ms`)**, or **Mixed / Manglish (`mixed`)**.\n"
-                f"- **Corpus language balance**: `{by_lang.get('en', 6570):,}` English · "
-                f"`{by_lang.get('ms', 6539):,}` Bahasa Melayu · `{by_lang.get('mixed', 73):,}` Mixed reviews.\n"
+                f"- **Corpus language balance**: `{by_lang.get('en', 15569):,}` English · "
+                f"`{by_lang.get('ms', 9428):,}` Bahasa Melayu · `{by_lang.get('mixed', 1028):,}` Mixed reviews.\n"
                 "- **Malaysian slang & SMS normalization**:\n"
-                f"  - Standardized **{imp.get('slang_tokens_normalized', 4190):,}** slang tokens across the corpus "
-                "(`x` / `tak` → `tidak`, `xde` → `tidak ada`, `mknn` → `makanan`, `sdp` → `sedap`, `lmbt` → `lambat`, `yg` → `yang`).\n"
-                f"  - Expanded **{imp.get('malay_redup2_expanded', 219):,}** numeral-2 reduplications (`sedap2` → `sedap-sedap`, `sama2` → `sama-sama`).\n"
+                f"  - Standardized **{imp.get('slang_tokens_normalized', 7212):,}** slang tokens across the corpus "
+                "(`x` / `tak` → `tidak`, `xde` → `tidak ada`, `mknn`/`mknan` → `makanan`, `sdp` → `sedap`, `bishe` → `biasa`, `dorg` → `mereka`, `padu` → `hebat`).\n"
+                f"  - Expanded **{imp.get('malay_redup2_expanded', 631):,}** numeral-2 reduplications (`sedap2` → `sedap-sedap`, `sama2` → `sama-sama`).\n"
                 "  - Preserves all English and Malay negation markers (`not`, `tidak`, `bukan`, `jangan`) so polarity never flips."
             ),
             evidence_steps=[
@@ -365,16 +346,8 @@ def answer_assistant_query(
                 }
             ],
             recommended_pages=[
-                (
-                    "app_pages/live_analyzer.py",
-                    "Test Malay Slang in Live Analyzer",
-                    ":material/psychology:",
-                ),
-                (
-                    "app_pages/methodology.py",
-                    "Read Full Methodology",
-                    ":material/menu_book:",
-                ),
+                ("live", "Test Malay Slang in Live Analyzer", "⚡"),
+                ("about", "Read About & Models", "📊"),
             ],
             followups={
                 "Test a Manglish sentence": "Analyze: Nasi lemak memang sedap gila, tapi the service was super slow.",
@@ -417,16 +390,8 @@ def answer_assistant_query(
                 }
             ],
             recommended_pages=[
-                (
-                    "app_pages/insights.py",
-                    "Explore Insights Dashboard",
-                    ":material/insights:",
-                ),
-                (
-                    "app_pages/methodology.py",
-                    "About & Methodology",
-                    ":material/menu_book:",
-                ),
+                ("about", "Go to About & Models", "📊"),
+                ("live", "Try Live Analyzer", "⚡"),
             ],
             followups={
                 "Which model is most accurate?": "Which model performs best on English and Bahasa Melayu?",
@@ -434,29 +399,72 @@ def answer_assistant_query(
             },
         )
 
-    # 7. Default portal overview & navigation guide
+    # 7. Project introduction / how to use / what is ReviewSense AI
+    if any(
+        kw in q_low
+        for kw in ("what is", "about", "how do i", "how to use", "purpose", "problem", "feature", "portal", "navigate", "guide", "help")
+    ):
+        total = ctx.eda_summary.get("total_preprocessed_rows", 26025)
+        winner = ctx.eval_metrics.get("best_sentiment_model", "xlm_roberta")
+        win_acc = ctx.eval_metrics.get("sentiment_models", {}).get(winner, {}).get("accuracy", 0.7643) * 100
+        return AssistantReply(
+            answer_markdown=(
+                "### About ReviewSense AI\n"
+                "**ReviewSense AI** is a bilingual restaurant review sentiment and aspect analysis portal "
+                "built for **BAXI 3413 (Natural Language Processing)** using **Gradio**.\n\n"
+                "- **Problem it solves**: Automatically turns unstructured **English**, **Bahasa Melayu**, "
+                "and **Manglish** customer reviews into clear **Positive / Neutral / Negative** sentiment "
+                "and aspect-level opinions (**Food, Service, Price, Ambience**).\n"
+                f"- **Verified performance**: Trained on **{total:,} deduplicated reviews** across 5 open datasets, "
+                f"reaching **{win_acc:.2f}% test accuracy** (`{BACKEND_SHORT_NAMES.get(winner, winner)}`).\n"
+                "- **How to use the portal**:\n"
+                "  1. **Home** — Quick project overview and navigation shortcuts.\n"
+                "  2. **Review Analyzer → Live Analyzer** — Paste one review or click a sample button.\n"
+                "  3. **Review Analyzer → Batch CSV** — Upload a `.csv` file to analyze multiple reviews at once.\n"
+                "  4. **About & Models** — Read the NLP pipeline, datasets, model benchmark, and confusion matrix."
+            ),
+            evidence_steps=[
+                {
+                    "label": "Loaded portal guide & verified metrics",
+                    "detail": f"Summarized {total:,} reviews and active winner `{winner}`.",
+                }
+            ],
+            recommended_pages=[
+                ("home", "Go to Home", "🏠"),
+                ("live", "Go to Live Analyzer", "⚡"),
+                ("about", "Go to About & Models", "📊"),
+            ],
+            followups={
+                "Best performing model?": "Which model performs best on English and Bahasa Melayu?",
+                "Try inline review analysis": "Analyze: The food was delicious, but the service was terrible.",
+            },
+        )
+
+    # 8. Default portal overview & navigation guide
+    total = ctx.eda_summary.get("total_preprocessed_rows", 26025)
+    winner = ctx.eval_metrics.get("best_sentiment_model", "xlm_roberta")
+    win_acc = ctx.eval_metrics.get("sentiment_models", {}).get(winner, {}).get("accuracy", 0.7643) * 100
     return AssistantReply(
         answer_markdown=(
             "### Welcome to the ReviewSense AI Assistant\n"
-            "I can help you navigate the platform, inspect verified dataset & model benchmarks, "
-            "or summarize reviews you've analyzed in this session:\n\n"
-            "- **Live analyzer**: Test individual English, Bahasa Melayu, or Manglish reviews with clause-level aspect sentiment.\n"
-            "- **Batch analyzer**: Upload a CSV of customer feedback and export annotated predictions.\n"
-            "- **Insights dashboard**: Filter the **13,182-review** bilingual corpus by language and sentiment.\n"
-            "- **Model performance**: Compare **DistilmBERT** (`71.13%` accuracy) against **TF-IDF + Logistic Regression** and **LinearSVC**.\n"
-            "- **Quick tip**: Type `Analyze: <your review>` here to run the active `"
-            f"{BACKEND_SHORT_NAMES.get(ctx.active_backend, ctx.active_backend)}` model directly in chat."
+            "Ask me anything about this project, our verified NLP results, or your analyzed reviews:\n\n"
+            "- **Review Analyzer → Live Analyzer**: Test individual English, Bahasa Melayu, or Manglish reviews with clause-level aspect sentiment.\n"
+            "- **Review Analyzer → Batch CSV**: Upload a CSV of customer feedback and download annotated results.\n"
+            f"- **About & Models**: Explore the **{total:,}-review** dataset, NLP techniques, and model comparison (**{BACKEND_SHORT_NAMES.get(winner, winner)}**: `{win_acc:.2f}%` accuracy).\n"
+            "- **Quick tip**: Type `Analyze: <your review>` right here in chat to run the live `"
+            f"{BACKEND_SHORT_NAMES.get(ctx.active_backend, ctx.active_backend)}` model."
         ),
         evidence_steps=[
             {
                 "label": "Loaded portal navigation & active model state",
-                "detail": f"Active backend: `{ctx.active_backend}` (threshold `{ctx.aspect_threshold:.2f}`).",
+                "detail": f"Active backend: `{ctx.active_backend}`.",
             }
         ],
         recommended_pages=[
-            ("app_pages/home.py", "Home Overview", ":material/home:"),
-            ("app_pages/live_analyzer.py", "Live Analyzer", ":material/psychology:"),
-            ("app_pages/insights.py", "Insights Dashboard", ":material/insights:"),
+            ("home", "Go to Home", "🏠"),
+            ("live", "Go to Live Analyzer", "⚡"),
+            ("batch", "Go to Batch CSV", "📄"),
+            ("about", "Go to About & Models", "📊"),
         ],
         followups={
             "Best performing model?": "Which model performs best on English and Bahasa Melayu?",
