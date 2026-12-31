@@ -1,19 +1,31 @@
-"""Streamlined dark-themed Gradio SaaS portal for ReviewSense AI.
+"""Regal Heritage (Pearl Edition) luxury Gradio portal for ReviewSense AI.
 
-Built strictly around the BAXI 3413 Natural Language Processing group project scope:
-  1. Home           — Project overview, verified stats, and quick navigation.
-  2. Review Analyzer — Two clean tabs:
-                       * Live Analyzer (single EN / BM / Manglish review + 4 aspects)
-                       * Batch CSV (upload CSV, inspect table, download results)
-  3. AI Assistant   — Evidence-grounded chatbot answering 9+ common project/portal
-                       queries with working tab-redirect buttons.
-  4. About & Models — System overview, NLP techniques aligned with syllabus,
-                       5-dataset provenance, 4-model comparison, winning confusion
-                       matrix, and strengths/limitations.
+Color System:
+  - Luxury UI Chrome (Regal Heritage — Pearl Edition):
+      * Pearl Canvas  : #F1E8D9 (page canvas), #FAF6EE (alabaster cards), #E6DAC7 (recessed tracks)
+      * Midnight Navy : #0F1E33 (primary ink, primary buttons, active tabs)
+      * Royal Gold    : #C5A059 / #B89043 (crisp borders & outlines), #8C6A24 (readable text gold), #F4E5C2 (champagne)
+      * Ivory Stone   : #E8DFD1 / #DFD3C3 (warm accents)
+  - Data Visualization Charts (About & Models):
+      * High-clarity Blue (#2B8FD6), Green (#48B84E), Orange (#F27D16), and Red (#E5394E)
+        with crisp Midnight Navy outlines on Alabaster Pearl canvas.
+
+Typography:
+  - Display / Brand : Cinzel & Cormorant Garamond (editorial luxury serif)
+  - Body / UI       : Plus Jakarta Sans (high-contrast readable sans-serif)
+
+Four Streamlined Portal Sections:
+  1. Home            — Editorial overview, verified stats, and quick navigation.
+  2. Review Analyzer — Live Analyzer (English & Bahasa Melayu) + Batch CSV inner tabs.
+  3. AI Assistant    — Grounded chatbot with 10 common questions and keyword-driven
+                       `navigate` / `redirect` page switching.
+  4. About & Models  — Platform overview, 3 core capabilities, 5 open datasets,
+                       4-model benchmark, and visual evaluation charts.
 """
 
 from __future__ import annotations
 
+import base64
 import html
 import json
 import tempfile
@@ -26,17 +38,17 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColormap
 import numpy as np
 import pandas as pd
 
 from config.settings import (
-    ASPECT_CATEGORIES,
+    BASE_DIR,
     EDA_SUMMARY_PATH,
     MODEL_METRICS_PATH,
 )
 from src.nlp import ReviewSenseAnalyzer, get_default_best_backend
 from src.nlp.aspect_sentiment import (
-    ASPECT_DISPLAY_NAMES,
     AspectSentimentDetail,
     BACKEND_SHORT_NAMES,
     LANGUAGE_FULL_NAMES,
@@ -55,130 +67,342 @@ from src.ui.batch import (
 )
 
 FIXED_ASPECT_THRESHOLD: float = 0.50
+HEADER_IMAGE_PATH: Path = BASE_DIR / "assets" / "header_bg.jpg"
 
 QUICK_SAMPLES: list[tuple[str, str]] = [
-    ("English (Contrastive)", "The food was delicious, but the service was terrible."),
     (
-        "Bahasa Melayu (Contrastive)",
+        "English — Mixed Review",
+        "The food was delicious, but the service was terrible.",
+    ),
+    (
+        "English — Positive Dining",
+        "The chicken satay was flavorful, prices were very reasonable, and the staff were attentive.",
+    ),
+    (
+        "Bahasa Melayu — Mixed Review",
         "Makanan dekat restoran ni sangat sedap dan harga berbaloi, tapi servis pekerja terlalu lambat.",
     ),
     (
-        "Malay SMS Slang",
-        "Mknn kt kdai ni x sdp langsung!! Meja kotor, hrga mhl gila & svs sgt lmbt...",
-    ),
-    (
-        "Malaysian Manglish",
-        "Nasi lemak and teh tarik memang sedap2 belaka, cozy place, tapi the service was super slow during lunch.",
-    ),
-    (
-        "Gen-Z Malay Slang",
-        "aku rasa mknan ni bishe je tapi service dorg padu",
+        "Bahasa Melayu — Positive Dining",
+        "Restoran sangat bersih dan selesa, layanan pekerja mesra, lauk semua segar dan harga berpatutan!",
     ),
 ]
 
-SENTIMENT_COLORS: dict[str, tuple[str, str, str]] = {
-    "positive": ("#10B981", "rgba(16, 185, 129, 0.14)", "rgba(16, 185, 129, 0.40)"),
-    "neutral": ("#F59E0B", "rgba(245, 158, 11, 0.14)", "rgba(245, 158, 11, 0.40)"),
-    "negative": ("#EF4444", "rgba(239, 68, 68, 0.14)", "rgba(239, 68, 68, 0.40)"),
+# High-contrast Regal Heritage sentiment pills on Pearl #F1E8D9
+# (text_color, background_hex, border_hex, symbol)
+SENTIMENT_STYLE: dict[str, tuple[str, str, str, str]] = {
+    "positive": ("#0F1E33", "#F4E5C2", "#B89043", "✦"),
+    "neutral": ("#1B2D45", "#EAE0CF", "#9A8B76", "◇"),
+    "negative": ("#FAF6EE", "#0F1E33", "#C5A059", "▾"),
 }
+
+LUXURY_HEAD_HTML = """
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+"""
 
 CUSTOM_CSS = """
-:root {
-    --rs-bg: #0B0F19;
-    --rs-surface: #121826;
-    --rs-surface-2: #161E31;
-    --rs-border: #1F2937;
-    --rs-text: #F1F5F9;
-    --rs-muted: #94A3B8;
-    --rs-primary: #5B5BD6;
-    --rs-blue: #3B82F6;
-    --rs-violet: #8B5CF6;
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+:root, .dark, body.dark, .gradio-container {
+    /* Regal Heritage — Pearl Light Luxury Tokens */
+    --rh-pearl: #F1E8D9;
+    --rh-pearl-light: #FAF6EE;
+    --rh-pearl-deep: #E5D9C4;
+    --rh-ivory-stone: #DFD3C3;
+    --rh-navy: #0F1E33;
+    --rh-navy-soft: #263850;
+    --rh-navy-muted: #4A5B70;
+    --rh-gold: #C5A059;
+    --rh-gold-bright: #D4AF6A;
+    --rh-gold-deep: #8C6A24;
+
+    /* Override Gradio tokens cleanly so OS dark mode never breaks Pearl */
+    --body-background-fill: #F1E8D9 !important;
+    --background-fill-primary: #FAF6EE !important;
+    --background-fill-secondary: #F1E8D9 !important;
+    --block-background-fill: #FAF6EE !important;
+    --block-border-color: rgba(184, 144, 67, 0.55) !important;
+    --block-border-width: 1.5px !important;
+    --block-label-background-fill: #F4E6C6 !important;
+    --block-label-border-color: #C5A059 !important;
+    --block-label-text-color: #0F1E33 !important;
+    --block-title-text-color: #0F1E33 !important;
+    --panel-background-fill: #FAF6EE !important;
+    --panel-border-color: rgba(184, 144, 67, 0.48) !important;
+    --border-color-primary: rgba(184, 144, 67, 0.52) !important;
+    --border-color-accent: #B89043 !important;
+    --input-background-fill: #FFFDF9 !important;
+    --input-background-fill-focus: #FFFFFF !important;
+    --input-border-color: rgba(15, 30, 51, 0.28) !important;
+    --input-border-color-focus: #0F1E33 !important;
+    --input-placeholder-color: #64748B !important;
+    --body-text-color: #0F1E33 !important;
+    --body-text-color-subdued: #3B4C63 !important;
+    --link-text-color: #8C6A24 !important;
+    --link-text-color-hover: #0F1E33 !important;
+    --color-accent: #B89043 !important;
+    --color-accent-soft: rgba(197, 160, 89, 0.16) !important;
+    --button-primary-background-fill: #0F1E33 !important;
+    --button-primary-background-fill-hover: #C5A059 !important;
+    --button-primary-border-color: #C5A059 !important;
+    --button-primary-text-color: #FAF6EE !important;
+    --button-secondary-background-fill: #FAF6EE !important;
+    --button-secondary-background-fill-hover: #0F1E33 !important;
+    --button-secondary-border-color: #B89043 !important;
+    --button-secondary-text-color: #0F1E33 !important;
+    --table-even-background-fill: #FAF6EE !important;
+    --table-odd-background-fill: #F1E8D9 !important;
+    --table-border-color: rgba(184, 144, 67, 0.35) !important;
+    --table-row-focus: rgba(197, 160, 89, 0.20) !important;
+    --font: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
 }
 
-body, .gradio-container {
-    background-color: var(--rs-bg) !important;
-    color: var(--rs-text) !important;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+html, body, .app, .main, .gradio-container {
+    background: #F1E8D9 !important;
+    background-color: #F1E8D9 !important;
+    color: #0F1E33 !important;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
 }
 
 .gradio-container {
     max-width: 1180px !important;
     margin: 0 auto !important;
-    padding: 16px 24px 40px 24px !important;
+    padding: 20px 26px 46px 26px !important;
 }
 
-/* Brand topbar */
-.rs-brand {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 4px 14px 4px;
-    border-bottom: 1px solid var(--rs-border);
-    margin-bottom: 14px;
+.gradio-container .prose,
+.gradio-container .html-container,
+.gradio-container .markdown {
+    color: #0F1E33 !important;
 }
-.rs-brand-left {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+.gradio-container h1,
+.gradio-container h2,
+.gradio-container h3 {
+    font-family: 'Cormorant Garamond', Georgia, serif !important;
+    color: #0F1E33 !important;
+    letter-spacing: 0.01em;
 }
-.rs-brand-title {
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: #F8FAFC;
-    letter-spacing: -0.02em;
+.gradio-container h3 {
+    font-size: 1.55rem !important;
+    font-weight: 700 !important;
+    margin-top: 14px !important;
+    margin-bottom: 6px !important;
 }
-.rs-brand-sub {
-    font-size: 0.82rem;
-    color: var(--rs-muted);
+.gradio-container p, .gradio-container li, .gradio-container strong {
+    color: #162840 !important;
 }
-
-/* Tabs polish */
-.tabs > .tab-nav {
-    border-bottom: 1px solid var(--rs-border) !important;
-    gap: 6px;
-}
-.tabs > .tab-nav button {
+.gradio-container code {
+    background: #E9DEC9 !important;
+    color: #0F1E33 !important;
+    border: 1px solid #C5A059 !important;
+    border-radius: 5px !important;
+    padding: 1px 6px !important;
     font-weight: 600 !important;
-    font-size: 0.94rem !important;
-    color: var(--rs-muted) !important;
-    border-radius: 8px 8px 0 0 !important;
-    padding: 10px 18px !important;
-    border: none !important;
-}
-.tabs > .tab-nav button.selected {
-    color: #F8FAFC !important;
-    background: rgba(91, 91, 214, 0.14) !important;
-    border-bottom: 2px solid var(--rs-blue) !important;
 }
 
-/* Cards */
-.rs-card {
-    background: var(--rs-surface);
-    border: 1px solid var(--rs-border);
-    border-radius: 14px;
-    padding: 22px 24px;
-    margin-bottom: 14px;
+/* ============================================================================
+   GRAND CENTERED LUXURY HEADER — GUARANTEED CRISP READABILITY
+   ============================================================================ */
+.rs-luxury-header {
+    position: relative;
+    width: 100%;
+    min-height: 255px;
+    border-radius: 18px;
+    overflow: hidden;
+    background-size: cover;
+    background-position: center 45%;
+    border: 2px solid #C5A059;
+    box-shadow: 0 18px 42px rgba(15, 30, 51, 0.22), 0 0 0 1px rgba(15, 30, 51, 0.14);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 18px;
 }
-.rs-hero {
-    background: linear-gradient(135deg, #111827 0%, #141B34 100%);
-    border: 1px solid #263149;
-    border-radius: 16px;
-    padding: 34px 32px;
-    margin-bottom: 16px;
+
+.rs-luxury-header-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        180deg,
+        rgba(11, 23, 40, 0.56) 0%,
+        rgba(13, 27, 45, 0.72) 52%,
+        rgba(11, 23, 40, 0.88) 100%
+    );
 }
-.rs-hero h1 {
-    font-size: 2.15rem;
+
+.rs-luxury-header-frame {
+    position: absolute;
+    inset: 11px;
+    border: 1.5px solid rgba(232, 207, 160, 0.52);
+    border-radius: 11px;
+    pointer-events: none;
+}
+
+.rs-luxury-header-content {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    padding: 34px 28px;
+    max-width: 840px;
+}
+
+.rs-luxury-header .rs-ornament {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    color: #F4E5C2 !important;
+    font-size: 0.86rem;
+    text-shadow: 0 1px 6px rgba(8, 17, 29, 0.95);
+}
+.rs-luxury-header .rs-ornament-star {
+    color: #F4E5C2 !important;
+}
+.rs-luxury-header .rs-ornament-line {
+    width: 54px;
+    height: 1.5px;
+    background: linear-gradient(90deg, transparent, #F4E5C2, transparent);
+}
+
+.rs-luxury-header .rs-header-eyebrow {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.74rem;
     font-weight: 700;
-    color: #F8FAFC;
-    margin: 12px 0 10px 0;
-    letter-spacing: -0.03em;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: #F4E5C2 !important;
+    margin-bottom: 8px;
+    text-shadow: 0 2px 10px rgba(8, 17, 29, 0.95);
 }
-.rs-hero p {
-    font-size: 1.02rem;
-    line-height: 1.6;
-    color: #CBD5E1;
-    max-width: 760px;
-    margin: 0;
+
+.rs-luxury-header .rs-header-title {
+    font-family: 'Cinzel', Georgia, serif !important;
+    font-size: clamp(2.1rem, 4.3vw, 3.35rem) !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.16em !important;
+    color: #FAF6EE !important;
+    margin: 0 !important;
+    line-height: 1.12 !important;
+    -webkit-text-stroke: 0.6px rgba(15, 30, 51, 0.75);
+    text-shadow:
+        0 2px 4px rgba(8, 17, 29, 0.95),
+        0 6px 26px rgba(8, 17, 29, 0.85),
+        0 0 28px rgba(197, 160, 89, 0.25);
+}
+
+.rs-luxury-header .rs-header-sub {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-style: italic;
+    font-size: 1.28rem;
+    font-weight: 600;
+    color: #F1E8D9 !important;
+    margin-top: 10px;
+    letter-spacing: 0.03em;
+    text-shadow: 0 2px 12px rgba(8, 17, 29, 0.95), 0 1px 3px rgba(8, 17, 29, 0.95);
+}
+
+.rs-luxury-header .rs-header-badge {
+    display: inline-block;
+    margin-top: 16px;
+    padding: 7px 18px;
+    border-radius: 999px;
+    background: #0F1E33 !important;
+    border: 1.5px solid #E8CFA0 !important;
+    color: #FAF6EE !important;
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
+    font-size: 0.76rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.10em !important;
+    text-transform: uppercase !important;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.48);
+}
+
+/* ============================================================================
+   CENTERED LUXURY TAB NAVIGATION ON PEARL #F1E8D9
+   ============================================================================ */
+#main_tabs > .tab-nav,
+#main_tabs > div > [role="tablist"] {
+    display: flex !important;
+    justify-content: center !important;
+    flex-wrap: wrap !important;
+    border-bottom: 1.5px solid rgba(184, 144, 67, 0.50) !important;
+    gap: 8px !important;
+    margin-bottom: 18px !important;
+    padding-bottom: 6px !important;
+    background: transparent !important;
+}
+
+.tabs > .tab-nav button,
+button[role="tab"] {
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
+    font-weight: 700 !important;
+    font-size: 0.80rem !important;
+    letter-spacing: 0.13em !important;
+    text-transform: uppercase !important;
+    color: #263850 !important;
+    border-radius: 10px !important;
+    padding: 10px 20px !important;
+    border: 1.5px solid transparent !important;
+    background: transparent !important;
+    transition: all 0.18s ease !important;
+}
+.tabs > .tab-nav button:hover,
+button[role="tab"]:hover {
+    color: #0F1E33 !important;
+    background: #FAF6EE !important;
+    border-color: rgba(184, 144, 67, 0.55) !important;
+}
+.tabs > .tab-nav button.selected,
+button[role="tab"][aria-selected="true"] {
+    color: #FAF6EE !important;
+    background: #0F1E33 !important;
+    border: 1.5px solid #C5A059 !important;
+    box-shadow: 0 4px 14px rgba(15, 30, 51, 0.18) !important;
+}
+.tabs > .tab-nav button::after,
+button[role="tab"]::after {
+    display: none !important;
+}
+
+/* ============================================================================
+   ALABASTER PEARL CARDS WITH CRISP GOLD & NAVY OUTLINES
+   ============================================================================ */
+.rs-card {
+    background: #FAF6EE;
+    border: 1.5px solid rgba(184, 144, 67, 0.55);
+    border-radius: 14px;
+    padding: 24px 26px;
+    margin-bottom: 14px;
+    box-shadow: 0 8px 24px rgba(15, 30, 51, 0.07);
+    color: #0F1E33;
+}
+
+.rs-editorial-intro {
+    text-align: center;
+    background: #FAF6EE;
+    border: 1.5px solid #C5A059;
+    border-radius: 16px;
+    padding: 28px 32px;
+    margin-bottom: 16px;
+    box-shadow: 0 10px 28px rgba(15, 30, 51, 0.08), inset 0 0 0 4px rgba(241, 232, 217, 0.65);
+}
+.rs-editorial-intro h2 {
+    font-family: 'Cormorant Garamond', Georgia, serif !important;
+    font-size: 2.05rem !important;
+    font-weight: 700 !important;
+    color: #0F1E33 !important;
+    margin: 8px 0 10px 0 !important;
+    letter-spacing: 0.01em;
+}
+.rs-editorial-intro p {
+    font-size: 0.96rem;
+    line-height: 1.72;
+    color: #243750 !important;
+    max-width: 750px;
+    margin: 0 auto;
 }
 
 .rs-pill-row {
@@ -187,25 +411,49 @@ body, .gradio-container {
     gap: 8px;
     align-items: center;
 }
-.rs-pill {
-    display: inline-block;
-    font-size: 0.78rem;
-    font-weight: 600;
-    padding: 4px 11px;
-    border-radius: 999px;
-    letter-spacing: 0.01em;
+.rs-pill-row-center {
+    justify-content: center;
+    margin-bottom: 12px;
 }
-.rs-pill-violet { color: #C4B5FD; background: rgba(139, 92, 246, 0.14); border: 1px solid rgba(139, 92, 246, 0.35); }
-.rs-pill-blue   { color: #93C5FD; background: rgba(59, 130, 246, 0.14);  border: 1px solid rgba(59, 130, 246, 0.35); }
-.rs-pill-green  { color: #6EE7B7; background: rgba(16, 185, 129, 0.14);  border: 1px solid rgba(16, 185, 129, 0.35); }
-.rs-pill-slate  { color: #CBD5E1; background: rgba(148, 163, 184, 0.12); border: 1px solid rgba(148, 163, 184, 0.25); }
 
-/* Stats grid */
+.rs-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 5px 13px;
+    border-radius: 999px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+.rs-pill-gold {
+    color: #0F1E33 !important;
+    background: #F4E6C6 !important;
+    border: 1.5px solid #B89043 !important;
+}
+.rs-pill-navy {
+    color: #FAF6EE !important;
+    background: #0F1E33 !important;
+    border: 1.5px solid #C5A059 !important;
+}
+.rs-pill-ivory {
+    color: #1B2D45 !important;
+    background: #EFE6D6 !important;
+    border: 1.5px solid rgba(15, 30, 51, 0.28) !important;
+}
+.rs-pill-muted {
+    color: #4A5B70 !important;
+    background: #EFE6D6 !important;
+    border: 1px solid rgba(15, 30, 51, 0.22) !important;
+}
+
+/* Grids */
 .rs-grid-3 {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
-    margin: 10px 0 14px 0;
+    gap: 16px;
+    margin: 12px 0 18px 0;
 }
 .rs-grid-4 {
     display: grid;
@@ -213,58 +461,112 @@ body, .gradio-container {
     gap: 12px;
     margin-top: 12px;
 }
+.rs-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 12px;
+}
 @media (max-width: 820px) {
-    .rs-grid-3, .rs-grid-4 { grid-template-columns: 1fr 1fr; }
+    .rs-grid-3, .rs-grid-4, .rs-grid-2 { grid-template-columns: 1fr 1fr; }
 }
-@media (max-width: 520px) {
-    .rs-grid-3, .rs-grid-4 { grid-template-columns: 1fr; }
+@media (max-width: 540px) {
+    .rs-grid-3, .rs-grid-4, .rs-grid-2 { grid-template-columns: 1fr; }
 }
 
+/* KPI Stat Cards */
 .rs-stat {
-    background: var(--rs-surface);
-    border: 1px solid var(--rs-border);
+    position: relative;
+    background: #FAF6EE;
+    border: 1.5px solid rgba(184, 144, 67, 0.55);
+    border-top: 3.5px solid #0F1E33;
     border-radius: 12px;
-    padding: 18px 20px;
+    padding: 20px 22px;
+    text-align: center;
+    box-shadow: 0 8px 22px rgba(15, 30, 51, 0.06);
 }
-.rs-stat-label { font-size: 0.80rem; color: var(--rs-muted); font-weight: 500; margin-bottom: 6px; }
-.rs-stat-value { font-size: 1.75rem; font-weight: 700; color: #F8FAFC; line-height: 1.15; }
-.rs-stat-sub   { font-size: 0.78rem; color: #64748B; margin-top: 6px; }
+.rs-stat-label {
+    font-size: 0.72rem;
+    color: #8C6A24;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    margin-bottom: 8px;
+}
+.rs-stat-value {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 2.0rem;
+    font-weight: 700;
+    color: #0F1E33;
+    line-height: 1.15;
+}
+.rs-stat-sub {
+    font-size: 0.80rem;
+    color: #3B4C63;
+    margin-top: 8px;
+    font-weight: 500;
+}
 
-/* Aspect cards */
+/* Editorial Pillar Cards */
+.rs-pillar-num {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #8C6A24;
+    letter-spacing: 0.14em;
+    margin-bottom: 5px;
+}
+.rs-pillar-title {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 1.38rem;
+    font-weight: 700;
+    color: #0F1E33;
+    margin-bottom: 8px;
+}
+.rs-pillar-body {
+    font-size: 0.88rem;
+    color: #243750;
+    line-height: 1.62;
+}
+
+/* Aspect Cards */
 .rs-aspect {
-    background: var(--rs-surface-2);
-    border: 1px solid var(--rs-border);
+    background: #F4ECDD;
+    border: 1.5px solid rgba(184, 144, 67, 0.50);
     border-radius: 12px;
-    padding: 14px 16px;
+    padding: 15px 16px;
 }
 .rs-aspect-title {
-    font-size: 0.90rem;
-    font-weight: 600;
-    color: #F8FAFC;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 1.22rem;
+    font-weight: 700;
+    color: #0F1E33;
     margin-bottom: 8px;
 }
 .rs-aspect-quote {
-    font-size: 0.78rem;
-    color: #94A3B8;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 0.96rem;
+    color: #263850;
     font-style: italic;
     margin-top: 8px;
-    line-height: 1.4;
+    line-height: 1.45;
 }
 
-/* Probability bars */
+/* Probability Bars */
 .rs-bar-row {
     display: grid;
-    grid-template-columns: 82px 1fr 56px;
+    grid-template-columns: 86px 1fr 56px;
     align-items: center;
-    gap: 10px;
-    margin: 9px 0;
-    font-size: 0.86rem;
+    gap: 12px;
+    margin: 10px 0;
+    font-size: 0.88rem;
 }
 .rs-bar-track {
     width: 100%;
-    height: 10px;
+    height: 11px;
     border-radius: 999px;
-    background: #1F2937;
+    background: #E6DAC7;
+    border: 1px solid rgba(15, 30, 51, 0.22);
     overflow: hidden;
 }
 .rs-bar-fill {
@@ -273,29 +575,170 @@ body, .gradio-container {
 }
 
 .rs-section-title {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: #E2E8F0;
-    margin: 16px 0 8px 0;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    color: #8C6A24;
+    margin: 18px 0 8px 0;
 }
 
 .rs-explain {
-    background: rgba(59, 130, 246, 0.08);
-    border-left: 3px solid #3B82F6;
-    border-radius: 0 8px 8px 0;
-    padding: 12px 15px;
-    color: #CBD5E1;
-    font-size: 0.90rem;
-    line-height: 1.55;
-    margin-top: 14px;
+    background: #F4ECDD;
+    border: 1px solid rgba(184, 144, 67, 0.45);
+    border-left: 4px solid #0F1E33;
+    border-radius: 0 10px 10px 0;
+    padding: 13px 16px;
+    color: #0F1E33;
+    font-size: 0.91rem;
+    line-height: 1.62;
+    margin-top: 16px;
 }
 
-/* Buttons */
+/* ============================================================================
+   BUTTONS, INPUTS, LABELS, CHATBOT, PLOTS & TABLES — ZERO DARK-ON-DARK
+   ============================================================================ */
 button.primary {
-    background: linear-gradient(135deg, #5B5BD6 0%, #3B82F6 100%) !important;
-    border: none !important;
-    color: #FFFFFF !important;
+    background: #0F1E33 !important;
+    border: 1.5px solid #C5A059 !important;
+    color: #FAF6EE !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase !important;
+    font-size: 0.80rem !important;
+    border-radius: 10px !important;
+    box-shadow: 0 6px 18px rgba(15, 30, 51, 0.20) !important;
+    transition: all 0.16s ease !important;
+}
+button.primary:hover {
+    background: #C5A059 !important;
+    border-color: #0F1E33 !important;
+    color: #0F1E33 !important;
+    transform: translateY(-1px);
+}
+
+button.secondary {
+    background: #FAF6EE !important;
+    border: 1.5px solid #B89043 !important;
+    color: #0F1E33 !important;
     font-weight: 600 !important;
+    letter-spacing: 0.03em !important;
+    border-radius: 10px !important;
+    box-shadow: 0 2px 8px rgba(15, 30, 51, 0.06) !important;
+    transition: all 0.16s ease !important;
+}
+button.secondary:hover {
+    background: #0F1E33 !important;
+    border-color: #C5A059 !important;
+    color: #FAF6EE !important;
+}
+
+textarea, input[type="text"] {
+    background: #FFFDF9 !important;
+    color: #0F1E33 !important;
+    border: 1.5px solid rgba(15, 30, 51, 0.28) !important;
+    border-radius: 10px !important;
+}
+textarea:focus, input[type="text"]:focus {
+    border-color: #0F1E33 !important;
+    box-shadow: 0 0 0 2px rgba(197, 160, 89, 0.35) !important;
+}
+
+/* Crisp warm-gold Gradio block labels (never dark-on-dark) */
+.block, .form {
+    border-color: rgba(184, 144, 67, 0.48) !important;
+}
+.block > label,
+label[data-testid="block-label"] {
+    background: #F4E6C6 !important;
+    color: #0F1E33 !important;
+    border: 1px solid #C5A059 !important;
+    font-weight: 700 !important;
+}
+.block > label span,
+label[data-testid="block-label"] span {
+    color: #0F1E33 !important;
+    font-weight: 700 !important;
+}
+
+/* Clean file upload dropzone on Pearl */
+.upload-container, [data-testid="file"] {
+    background: #FAF6EE !important;
+    color: #0F1E33 !important;
+}
+.upload-container *, [data-testid="file"] * {
+    color: #0F1E33 !important;
+}
+
+/* Plot containers framed cleanly with Alabaster Pearl */
+.plot-container, [data-testid="plot"] {
+    background: #FAF6EE !important;
+    border-radius: 14px !important;
+    padding: 8px !important;
+}
+
+/* Chatbot styling on Pearl */
+.chatbot {
+    background: #FAF6EE !important;
+    border: 1.5px solid #C5A059 !important;
+    border-radius: 14px !important;
+}
+.chatbot .message.user,
+.chatbot [data-testid="user"],
+.chatbot .user {
+    background: #0F1E33 !important;
+    border: 1.5px solid #C5A059 !important;
+    color: #FAF6EE !important;
+}
+.chatbot .message.user *,
+.chatbot .message.user p,
+.chatbot .message.user strong,
+.chatbot [data-testid="user"] *,
+.chatbot [data-testid="user"] p,
+.chatbot [data-testid="user"] strong,
+.chatbot .user * {
+    color: #FAF6EE !important;
+}
+.chatbot .message.bot,
+.chatbot [data-testid="bot"] {
+    background: #F1E8D9 !important;
+    border: 1.5px solid rgba(184, 144, 67, 0.50) !important;
+    color: #0F1E33 !important;
+}
+.chatbot .message.bot *,
+.chatbot [data-testid="bot"] * {
+    color: #0F1E33 !important;
+}
+
+/* Dataframe headers & cells — Champagne Gold header + bold Midnight Navy text (impossible to hide) */
+.gradio-container table thead,
+.gradio-container table thead tr,
+.gradio-container table thead th,
+.gradio-container table th,
+.gradio-container .table-wrap th {
+    background: #EBD9B7 !important;
+    background-color: #EBD9B7 !important;
+    color: #0F1E33 !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em !important;
+    border-bottom: 2px solid #B89043 !important;
+    border-right: 1px solid rgba(184, 144, 67, 0.35) !important;
+}
+.gradio-container table thead th *,
+.gradio-container table th *,
+.gradio-container .table-wrap th * {
+    color: #0F1E33 !important;
+    font-weight: 700 !important;
+    opacity: 1 !important;
+}
+.gradio-container table td {
+    color: #0F1E33 !important;
+    border-color: rgba(184, 144, 67, 0.30) !important;
+}
+
+footer, footer * {
+    color: #4A5B70 !important;
 }
 """
 
@@ -304,6 +747,15 @@ def _load_json(path: Path) -> dict[str, Any]:
     if not path.exists():
         return {}
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=1)
+def _load_header_image_data_uri() -> str:
+    """Encode assets/header_bg.jpg once as a base64 data URI for reliable local & --share display."""
+    if not HEADER_IMAGE_PATH.exists():
+        return ""
+    encoded = base64.b64encode(HEADER_IMAGE_PATH.read_bytes()).decode("ascii")
+    return f"data:image/jpeg;base64,{encoded}"
 
 
 @lru_cache(maxsize=1)
@@ -316,17 +768,50 @@ def get_analyzer() -> ReviewSenseAnalyzer:
 
 
 def _format_sentiment_pill(sentiment: str, text: str | None = None) -> str:
-    color, bg, border = SENTIMENT_COLORS.get(
-        sentiment.lower(), ("#94A3B8", "rgba(148,163,184,0.12)", "rgba(148,163,184,0.3)")
+    color, bg, border, symbol = SENTIMENT_STYLE.get(
+        sentiment.lower(),
+        ("#0F1E33", "#EFE6D6", "#9A8B76", "•"),
     )
     label = html.escape(text or sentiment.capitalize())
     return (
-        f'<span class="rs-pill" style="color:{color};background:{bg};'
-        f'border:1px solid {border};">{label}</span>'
+        f'<span class="rs-pill" style="color:{color} !important;background:{bg} !important;'
+        f'border:1.5px solid {border} !important;">{symbol} {label}</span>'
     )
 
 
-def _build_home_hero_html(eda: dict[str, Any], metrics: dict[str, Any]) -> str:
+def _build_luxury_header_html(active_model_label: str) -> str:
+    bg_uri = _load_header_image_data_uri()
+    bg_style = (
+        f"background-image: url('{bg_uri}');"
+        if bg_uri
+        else "background: linear-gradient(135deg, #0F1E33 0%, #1D3352 100%);"
+    )
+    return f"""
+    <div class="rs-luxury-header" style="{bg_style}">
+        <div class="rs-luxury-header-overlay"></div>
+        <div class="rs-luxury-header-frame"></div>
+        <div class="rs-luxury-header-content">
+            <div class="rs-ornament">
+                <div class="rs-ornament-line"></div>
+                <div class="rs-ornament-star" style="color:#F4E5C2 !important;">✦</div>
+                <div class="rs-ornament-line"></div>
+            </div>
+            <div class="rs-header-eyebrow" style="color:#F4E5C2 !important;">
+                Bilingual Culinary Intelligence · NLP Portal
+            </div>
+            <h1 class="rs-header-title" style="color:#FAF6EE !important;">REVIEWSENSE AI</h1>
+            <div class="rs-header-sub" style="color:#F1E8D9 !important;">
+                English &amp; Bahasa Melayu Restaurant Review Analysis
+            </div>
+            <div class="rs-header-badge" style="color:#FAF6EE !important;background:#0F1E33 !important;border:1.5px solid #E8CFA0 !important;">
+                ✦ Active Engine · {html.escape(active_model_label)}
+            </div>
+        </div>
+    </div>
+    """
+
+
+def _build_home_overview_html(eda: dict[str, Any], metrics: dict[str, Any]) -> str:
     total = int(eda.get("total_preprocessed_rows", 26025))
     by_lang = eda.get("by_language", {})
     slang = int(eda.get("cleaning_impact", {}).get("slang_tokens_normalized", 7212))
@@ -336,18 +821,17 @@ def _build_home_hero_html(eda: dict[str, Any], metrics: dict[str, Any]) -> str:
     best_f1 = win_stats.get("macro_f1", 0.7486)
 
     return f"""
-    <div class="rs-hero">
-        <div class="rs-pill-row">
-            <span class="rs-pill rs-pill-violet">Bilingual NLP Portal</span>
-            <span class="rs-pill rs-pill-blue">English · Bahasa Melayu · Manglish</span>
-            <span class="rs-pill rs-pill-green">BAXI 3413 Group Project</span>
+    <div class="rs-editorial-intro">
+        <div class="rs-pill-row rs-pill-row-center">
+            <div class="rs-pill rs-pill-navy">✦ English · Bahasa Melayu</div>
+            <div class="rs-pill rs-pill-gold">Food · Service · Price · Ambience</div>
+            <div class="rs-pill rs-pill-ivory">Hospitality Sentiment AI</div>
         </div>
-        <h1>ReviewSense AI</h1>
+        <h2>Transforming Dining Feedback into Refined Intelligence</h2>
         <p>
-            Intelligent restaurant review sentiment and aspect analysis system. Turn raw customer
-            feedback in <strong>English</strong>, <strong>Bahasa Melayu</strong>, and <strong>Malaysian Manglish</strong>
-            into clear overall polarity and aspect-level opinions for
-            <strong>Food, Service, Price, and Ambience</strong>.
+            ReviewSense AI decodes English and Bahasa Melayu restaurant reviews into structured
+            <strong>overall sentiment polarity</strong> and <strong>aspect-level dining insights</strong>—powered
+            by five verified datasets and four benchmarked NLP models.
         </p>
     </div>
     <div class="rs-grid-3">
@@ -357,14 +841,14 @@ def _build_home_hero_html(eda: dict[str, Any], metrics: dict[str, Any]) -> str:
             <div class="rs-stat-sub">{by_lang.get('en', 15569):,} EN · {by_lang.get('ms', 9428):,} BM · {by_lang.get('mixed', 1028):,} Mixed</div>
         </div>
         <div class="rs-stat">
-            <div class="rs-stat-label">Best Test Accuracy</div>
+            <div class="rs-stat-label">Flagship Test Accuracy</div>
             <div class="rs-stat-value">{best_acc:.1f}%</div>
             <div class="rs-stat-sub">{BACKEND_SHORT_NAMES.get(winner, winner)} · Macro-F1 {best_f1:.4f}</div>
         </div>
         <div class="rs-stat">
-            <div class="rs-stat-label">Malay Slang Standardized</div>
+            <div class="rs-stat-label">Expressions Standardized</div>
             <div class="rs-stat-value">{slang:,}</div>
-            <div class="rs-stat-sub">SMS, Gen-Z &amp; reduplication tokens cleaned</div>
+            <div class="rs-stat-sub">Informal &amp; colloquial tokens cleaned automatically</div>
         </div>
     </div>
     """
@@ -390,16 +874,16 @@ def _build_live_result_html(
             if len(clause_snip) > 85:
                 clause_snip = clause_snip[:82] + "..."
             quote_html = (
-                f'<div class="rs-aspect-quote">"{html.escape(clause_snip)}"</div>'
+                f'<div class="rs-aspect-quote">“{html.escape(clause_snip)}”</div>'
                 if clause_snip
                 else ""
             )
             conf_html = (
-                f'<div class="rs-stat-sub" style="margin-top:6px;">'
-                f'Confidence: {(d.sentiment_confidence or 0.0) * 100:.0f}%</div>'
+                f'<div class="rs-stat-sub" style="margin-top:6px;font-size:0.76rem;">'
+                f'Confidence · {(d.sentiment_confidence or 0.0) * 100:.0f}%</div>'
             )
         else:
-            pill = '<span class="rs-pill rs-pill-slate">Not mentioned</span>'
+            pill = '<div class="rs-pill rs-pill-muted">Not mentioned</div>'
             quote_html = ""
             conf_html = ""
 
@@ -415,20 +899,20 @@ def _build_live_result_html(
         )
 
     bar_rows_html = []
-    for key, label, color in (
-        ("positive", "Positive", "#10B981"),
-        ("neutral", "Neutral", "#F59E0B"),
-        ("negative", "Negative", "#EF4444"),
+    for key, label, gradient in (
+        ("positive", "Positive", "linear-gradient(90deg, #B3893A 0%, #D4AF6A 100%)"),
+        ("neutral", "Neutral", "linear-gradient(90deg, #9C8E7A 0%, #C2B5A0 100%)"),
+        ("negative", "Negative", "linear-gradient(90deg, #0F1E33 0%, #2B4568 100%)"),
     ):
         pct = float(probs.get(key, 0.0)) * 100.0
         bar_rows_html.append(
             f"""
             <div class="rs-bar-row">
-                <span style="color:#E2E8F0;font-weight:500;">{label}</span>
+                <div style="color:#0F1E33;font-weight:600;">{label}</div>
                 <div class="rs-bar-track">
-                    <div class="rs-bar-fill" style="width:{pct:.1f}%;background:{color};"></div>
+                    <div class="rs-bar-fill" style="width:{pct:.1f}%;background:{gradient};"></div>
                 </div>
-                <span style="text-align:right;color:#CBD5E1;font-variant-numeric:tabular-nums;">{pct:.1f}%</span>
+                <div style="text-align:right;color:#0F1E33;font-variant-numeric:tabular-nums;font-weight:700;">{pct:.1f}%</div>
             </div>
             """
         )
@@ -438,12 +922,14 @@ def _build_live_result_html(
     <div class="rs-card">
         <div class="rs-pill-row" style="justify-content:space-between;margin-bottom:14px;">
             <div class="rs-pill-row">
-                <span style="font-size:1.05rem;font-weight:700;color:#F8FAFC;">Analysis Result</span>
-                {_format_sentiment_pill(sentiment, f"Overall: {sentiment.capitalize()} ({confidence * 100:.1f}%)")}
+                <div style="font-family:'Cormorant Garamond',serif;font-size:1.45rem;font-weight:700;color:#0F1E33;">
+                    Sentiment Verdict
+                </div>
+                {_format_sentiment_pill(sentiment, f"Overall: {sentiment.capitalize()} · {confidence * 100:.1f}%")}
             </div>
             <div class="rs-pill-row">
-                <span class="rs-pill rs-pill-blue">{html.escape(lang_label)}</span>
-                <span class="rs-pill rs-pill-violet">{html.escape(model_label)}</span>
+                <div class="rs-pill rs-pill-ivory">{html.escape(lang_label)}</div>
+                <div class="rs-pill rs-pill-gold">{html.escape(model_label)}</div>
             </div>
         </div>
 
@@ -452,7 +938,7 @@ def _build_live_result_html(
             {''.join(aspect_cards_html)}
         </div>
 
-        <div class="rs-section-title" style="margin-top:18px;">Sentiment Confidence Breakdown</div>
+        <div class="rs-section-title">Confidence Distribution</div>
         {''.join(bar_rows_html)}
 
         <div class="rs-explain">{clean_explanation}</div>
@@ -470,12 +956,12 @@ def _build_batch_summary_html(summary: dict[str, Any], source_name: str) -> str:
         </div>
         <div class="rs-stat">
             <div class="rs-stat-label">Positive Share</div>
-            <div class="rs-stat-value" style="color:#10B981;">{summary['positive_pct']:.1f}%</div>
+            <div class="rs-stat-value">{summary['positive_pct']:.1f}%</div>
             <div class="rs-stat-sub">{summary['positive_count']:,} positive · {summary['negative_count']:,} negative</div>
         </div>
         <div class="rs-stat">
             <div class="rs-stat-label">Top Complaint Aspect</div>
-            <div class="rs-stat-value" style="color:#F59E0B;">{html.escape(summary['top_complained_aspect'].replace('Ambiance', 'Ambience'))}</div>
+            <div class="rs-stat-value" style="font-size:1.6rem;">{html.escape(summary['top_complained_aspect'].replace('Ambiance', 'Ambience'))}</div>
             <div class="rs-stat-sub">Most praised: {html.escape(summary['top_praised_aspect'].replace('Ambiance', 'Ambience'))}</div>
         </div>
     </div>
@@ -483,7 +969,7 @@ def _build_batch_summary_html(summary: dict[str, Any], source_name: str) -> str:
 
 
 def build_model_comparison_figure(metrics: dict[str, Any]) -> plt.Figure:
-    """Create a clean dark-themed grouped bar chart comparing all trained models."""
+    """Create a crisp grouped bar chart in Blue, Green, Orange, and Red on Pearl."""
     sm = metrics.get("sentiment_models", {})
     ordered = [
         ("xlm_roberta", "XLM-RoBERTa"),
@@ -491,78 +977,133 @@ def build_model_comparison_figure(metrics: dict[str, Any]) -> plt.Figure:
         ("tfidf_svm", "LinearSVC"),
         ("distilmbert", "DistilmBERT"),
     ]
-    labels, accs, f1s, ms_f1s = [], [], [], []
+    labels, accs, f1s, en_f1s, ms_f1s = [], [], [], [], []
     for k, name in ordered:
         if k not in sm:
             continue
         labels.append(name)
         accs.append(sm[k]["accuracy"] * 100.0)
         f1s.append(sm[k]["macro_f1"] * 100.0)
+        en_f1s.append(sm[k].get("per_language", {}).get("en", {}).get("macro_f1", 0.0) * 100.0)
         ms_f1s.append(sm[k].get("per_language", {}).get("ms", {}).get("macro_f1", 0.0) * 100.0)
 
-    fig, ax = plt.subplots(figsize=(6.8, 3.4), dpi=120)
-    fig.patch.set_facecolor("#121826")
-    ax.set_facecolor("#121826")
+    fig, ax = plt.subplots(figsize=(7.0, 4.1), dpi=130)
+    fig.patch.set_facecolor("#FAF6EE")
+    ax.set_facecolor("#FAF6EE")
 
     x = np.arange(len(labels))
-    w = 0.25
-    ax.bar(x - w, accs, width=w, label="Accuracy", color="#3B82F6")
-    ax.bar(x, f1s, width=w, label="Macro-F1", color="#8B5CF6")
-    ax.bar(x + w, ms_f1s, width=w, label="BM Macro-F1", color="#10B981")
+    w = 0.19
+    # Vibrant Blue, Green, Orange, Red with clean dark outlines
+    ax.bar(x - 1.5 * w, accs, width=w, label="Accuracy", color="#2B8FD6", edgecolor="#0F1E33", linewidth=1.0)
+    ax.bar(x - 0.5 * w, f1s, width=w, label="Macro-F1", color="#48B84E", edgecolor="#0F1E33", linewidth=1.0)
+    ax.bar(x + 0.5 * w, en_f1s, width=w, label="English F1", color="#F27D16", edgecolor="#0F1E33", linewidth=1.0)
+    ax.bar(x + 1.5 * w, ms_f1s, width=w, label="BM Macro-F1", color="#E5394E", edgecolor="#0F1E33", linewidth=1.0)
 
     ax.set_xticks(x)
-    ax.set_xticklabels(labels, color="#E2E8F0", fontsize=9)
+    ax.set_xticklabels(labels, color="#0F1E33", fontsize=9.5, fontweight="bold")
     ax.set_ylim(50, 86)
-    ax.set_ylabel("Score (%)", color="#94A3B8", fontsize=9)
-    ax.set_title("Test-Set Performance Comparison", color="#F8FAFC", fontsize=11, fontweight="bold", pad=10)
-    ax.tick_params(axis="y", colors="#94A3B8", labelsize=8)
-    ax.grid(axis="y", color="#1F2937", linestyle="--", linewidth=0.7, alpha=0.8)
+    ax.set_ylabel("Score (%)", color="#0F1E33", fontsize=9.5, fontweight="bold")
+    ax.set_title(
+        "Test-Set Performance Comparison (All 4 Models)",
+        color="#0F1E33",
+        fontsize=11.5,
+        fontweight="bold",
+        pad=26,
+    )
+    ax.tick_params(axis="y", colors="#0F1E33", labelsize=8.5)
+    ax.grid(axis="y", color="#D8CCB8", linestyle="--", linewidth=0.8, alpha=0.9)
     ax.set_axisbelow(True)
     for spine in ("top", "right"):
         ax.spines[spine].set_visible(False)
     for spine in ("left", "bottom"):
-        ax.spines[spine].set_color("#334155")
-    ax.legend(facecolor="#161E31", edgecolor="#334155", labelcolor="#E2E8F0", fontsize=8, loc="upper right")
+        ax.spines[spine].set_color("#0F1E33")
+        ax.spines[spine].set_linewidth(1.1)
+
+    # Place legend cleanly above plot area (zero overlap with bars or title)
+    ax.legend(
+        loc="upper center",
+        bbox_to_anchor=(0.5, 1.09),
+        ncol=4,
+        frameon=True,
+        facecolor="#F1E8D9",
+        edgecolor="#C5A059",
+        labelcolor="#0F1E33",
+        fontsize=8.2,
+    )
     fig.tight_layout()
     return fig
 
 
 def build_confusion_matrix_figure(metrics: dict[str, Any]) -> plt.Figure:
-    """Create a dark-themed confusion matrix heatmap for the winning sentiment model."""
+    """Create a vibrant Blue -> Green -> Orange -> Red confusion matrix heatmap."""
     sm = metrics.get("sentiment_models", {})
     winner = metrics.get("best_sentiment_model", "xlm_roberta")
     cm = np.array(sm.get(winner, {}).get("confusion_matrix", [[0, 0, 0], [0, 0, 0], [0, 0, 0]]))
     classes = ["Negative", "Neutral", "Positive"]
 
-    fig, ax = plt.subplots(figsize=(4.8, 3.4), dpi=120)
-    fig.patch.set_facecolor("#121826")
-    ax.set_facecolor("#121826")
-
-    im = ax.imshow(cm, cmap="Blues")
-    ax.set_xticks(np.arange(3))
-    ax.set_yticks(np.arange(3))
-    ax.set_xticklabels(classes, color="#E2E8F0", fontsize=9)
-    ax.set_yticklabels(classes, color="#E2E8F0", fontsize=9)
-    ax.set_xlabel("Predicted Label", color="#94A3B8", fontsize=9, labelpad=6)
-    ax.set_ylabel("Actual Label", color="#94A3B8", fontsize=9, labelpad=6)
-    ax.set_title(
-        f"Confusion Matrix — {BACKEND_SHORT_NAMES.get(winner, winner)}",
-        color="#F8FAFC",
-        fontsize=10.5,
-        fontweight="bold",
-        pad=10,
+    # Crisp 4-hue Blue -> Green -> Orange -> Red colormap tuned for vivid non-muddy stops
+    vibrant_cmap = LinearSegmentedColormap.from_list(
+        "blue_green_orange_red",
+        [
+            (0.00, "#D6EEFC"),
+            (0.16, "#2B8FD6"),
+            (0.43, "#3EB650"),
+            (0.65, "#F27D16"),
+            (1.00, "#E5394E"),
+        ],
     )
 
-    thresh = cm.max() * 0.55 if cm.max() > 0 else 1
+    fig, ax = plt.subplots(figsize=(5.1, 4.1), dpi=130)
+    fig.patch.set_facecolor("#FAF6EE")
+    ax.set_facecolor("#FAF6EE")
+
+    im = ax.imshow(cm, cmap=vibrant_cmap, aspect="equal")
+    ax.set_xticks(np.arange(3))
+    ax.set_yticks(np.arange(3))
+    ax.set_xticklabels(classes, color="#0F1E33", fontsize=9.5, fontweight="bold")
+    ax.set_yticklabels(classes, color="#0F1E33", fontsize=9.5, fontweight="bold")
+    ax.set_xlabel("Predicted Label", color="#0F1E33", fontsize=9.5, fontweight="bold", labelpad=8)
+    ax.set_ylabel("Actual Label", color="#0F1E33", fontsize=9.5, fontweight="bold", labelpad=8)
+    ax.set_title(
+        f"Confusion Matrix — {BACKEND_SHORT_NAMES.get(winner, winner)}",
+        color="#0F1E33",
+        fontsize=11,
+        fontweight="bold",
+        pad=14,
+    )
+
+    # Crisp cell borders between squares
+    ax.set_xticks(np.arange(-0.5, 3, 1), minor=True)
+    ax.set_yticks(np.arange(-0.5, 3, 1), minor=True)
+    ax.grid(which="minor", color="#0F1E33", linestyle="-", linewidth=1.3)
+    ax.tick_params(which="minor", bottom=False, left=False)
+
+    vmin, vmax = float(cm.min()), float(cm.max())
+    span = max(1.0, vmax - vmin)
     for i in range(3):
         for j in range(3):
             val = int(cm[i, j])
-            txt_color = "#0B0F19" if val > thresh else "#F1F5F9"
-            ax.text(j, i, f"{val:,}", ha="center", va="center", color=txt_color, fontsize=10, fontweight="bold")
+            norm_v = (val - vmin) / span
+            # High-contrast bold text: dark navy on pale blue cells, pure white on rich saturated cells
+            txt_color = "#FFFFFF" if norm_v >= 0.22 else "#0F1E33"
+            ax.text(
+                j,
+                i,
+                f"{val:,}",
+                ha="center",
+                va="center",
+                color=txt_color,
+                fontsize=11,
+                fontweight="bold",
+            )
 
     for spine in ax.spines.values():
-        spine.set_color("#334155")
-    fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04).ax.yaxis.set_tick_params(color="#94A3B8", labelcolor="#94A3B8")
+        spine.set_color("#0F1E33")
+        spine.set_linewidth(1.4)
+
+    cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.05)
+    cbar.ax.yaxis.set_tick_params(color="#0F1E33", labelcolor="#0F1E33", labelsize=8.5)
+    cbar.outline.set_edgecolor("#0F1E33")
     fig.tight_layout()
     return fig
 
@@ -593,7 +1134,7 @@ def _build_models_dataframe(metrics: dict[str, Any]) -> pd.DataFrame:
 def _build_datasets_dataframe() -> pd.DataFrame:
     return pd.DataFrame(
         [
-            {"Dataset Source": "Malaysia Google Maps Reviews", "Language": "EN / BM / Manglish", "Reviews": "9,066"},
+            {"Dataset Source": "Malaysia Google Maps Reviews", "Language": "English / Bahasa Melayu", "Reviews": "9,066"},
             {"Dataset Source": "Malaya Multilingual Sentiments", "Language": "Bahasa Melayu", "Reviews": "6,666"},
             {"Dataset Source": "Yelp Restaurant Reviews", "Language": "English", "Reviews": "4,497"},
             {"Dataset Source": "Malaysia TripAdvisor Reviews", "Language": "English / MY Dining", "Reviews": "3,777"},
@@ -616,7 +1157,7 @@ def _resolve_target_tabs(page_key: str) -> tuple[Any, Any]:
 
 
 def build_gradio_app() -> gr.Blocks:
-    """Construct and return the complete streamlined ReviewSense AI Gradio app."""
+    """Construct and return the Pearl Regal Heritage ReviewSense AI Gradio app."""
     eda = _load_json(EDA_SUMMARY_PATH)
     metrics = _load_json(MODEL_METRICS_PATH)
     active_backend = get_default_best_backend()
@@ -624,32 +1165,18 @@ def build_gradio_app() -> gr.Blocks:
     demo_df = build_sample_demo_dataframe()
 
     with gr.Blocks(title="ReviewSense AI — Bilingual Restaurant Review NLP") as demo:
-        # Session state (strictly grounded; starts empty)
         last_live_state = gr.State(value=None)
         last_batch_state = gr.State(value=None)
 
-        # Clean Top Brand Bar
-        gr.HTML(
-            f"""
-            <div class="rs-brand">
-                <div class="rs-brand-left">
-                    <span style="font-size:1.5rem;">🍽️</span>
-                    <div>
-                        <div class="rs-brand-title">ReviewSense AI</div>
-                        <div class="rs-brand-sub">Bilingual Restaurant Review Sentiment &amp; Aspect Analysis</div>
-                    </div>
-                </div>
-                <span class="rs-pill rs-pill-blue">Active engine: {html.escape(active_model_label)}</span>
-            </div>
-            """
-        )
+        # Grand Centered Luxury Header with User's Restaurant Photograph
+        gr.HTML(_build_luxury_header_html(active_model_label))
 
         with gr.Tabs(selected="home", elem_id="main_tabs") as main_tabs:
             # -----------------------------------------------------------------
             # 1. HOME
             # -----------------------------------------------------------------
             with gr.Tab("Home", id="home"):
-                gr.HTML(_build_home_hero_html(eda, metrics))
+                gr.HTML(_build_home_overview_html(eda, metrics))
 
                 with gr.Row():
                     home_go_live = gr.Button("Analyze a Review", variant="primary", size="lg")
@@ -658,26 +1185,29 @@ def build_gradio_app() -> gr.Blocks:
 
                 gr.HTML(
                     """
-                    <div class="rs-grid-3" style="margin-top:18px;">
+                    <div class="rs-grid-3" style="margin-top:20px;">
                         <div class="rs-card" style="margin-bottom:0;">
-                            <div style="font-weight:600;color:#F8FAFC;margin-bottom:6px;">⚡ Review Analyzer</div>
-                            <div style="font-size:0.87rem;color:#94A3B8;line-height:1.5;">
-                                Paste a single review or upload a CSV to get overall sentiment,
-                                detected language, and aspect-level opinions for Food, Service, Price, and Ambience.
+                            <div class="rs-pillar-num">I.</div>
+                            <div class="rs-pillar-title">Review Analyzer</div>
+                            <div class="rs-pillar-body">
+                                Analyze individual reviews or upload CSV files for instant overall polarity,
+                                language detection, and clause-level Food, Service, Price, and Ambience scores.
                             </div>
                         </div>
                         <div class="rs-card" style="margin-bottom:0;">
-                            <div style="font-weight:600;color:#F8FAFC;margin-bottom:6px;">💬 AI Assistant</div>
-                            <div style="font-size:0.87rem;color:#94A3B8;line-height:1.5;">
-                                Ask common questions about ReviewSense AI, our models, datasets,
-                                or jump directly to any section of the portal with one click.
+                            <div class="rs-pillar-num">II.</div>
+                            <div class="rs-pillar-title">AI Assistant</div>
+                            <div class="rs-pillar-body">
+                                Ask common questions about ReviewSense AI, model accuracy, and datasets—or
+                                type <code>navigate</code> or <code>redirect</code> to jump straight to any section.
                             </div>
                         </div>
                         <div class="rs-card" style="margin-bottom:0;">
-                            <div style="font-weight:600;color:#F8FAFC;margin-bottom:6px;">📊 About &amp; Models</div>
-                            <div style="font-size:0.87rem;color:#94A3B8;line-height:1.5;">
-                                Review our BAXI 3413 NLP pipeline, 5 open datasets, 4-model benchmark
-                                comparison, confusion matrix, and system limitations.
+                            <div class="rs-pillar-num">III.</div>
+                            <div class="rs-pillar-title">About &amp; Models</div>
+                            <div class="rs-pillar-body">
+                                Explore how ReviewSense AI works, our five verified datasets, four-model
+                                benchmark comparison, and visual evaluation charts.
                             </div>
                         </div>
                     </div>
@@ -692,8 +1222,8 @@ def build_gradio_app() -> gr.Blocks:
                     # 2A. Live Analyzer
                     with gr.Tab("Live Analyzer", id="live"):
                         gr.Markdown(
-                            "Enter any restaurant review in **English**, **Bahasa Melayu**, or **Manglish**. "
-                            "Language detection and sentiment modeling run automatically."
+                            "Enter any restaurant review in **English** or **Bahasa Melayu**. "
+                            "Language detection and sentiment analysis run automatically."
                         )
 
                         with gr.Row():
@@ -713,18 +1243,18 @@ def build_gradio_app() -> gr.Blocks:
                             clear_btn = gr.Button("Clear", scale=1)
 
                         live_output_html = gr.HTML(
-                            value='<div class="rs-card" style="color:#94A3B8;">Click <strong>Analyze Review</strong> to inspect sentiment and aspect results.</div>'
+                            value='<div class="rs-card" style="color:#3B4C63;text-align:center;">Click <strong>Analyze Review</strong> to inspect overall sentiment and aspect-level opinions.</div>'
                         )
 
                     # 2B. Batch CSV
                     with gr.Tab("Batch CSV", id="batch"):
                         gr.Markdown(
                             "Upload a UTF-8 `.csv` file containing a review text column "
-                            "(e.g., `review_text`, `text`, `review`, or `comment`) — or try our 10-review bilingual sample."
+                            "(e.g., `review_text`, `text`, `review`, or `comment`) — or run our 10-review bilingual sample."
                         )
                         with gr.Row():
                             csv_upload = gr.File(
-                                label="Upload CSV file",
+                                label="Upload CSV File",
                                 file_types=[".csv"],
                                 type="filepath",
                             )
@@ -745,20 +1275,20 @@ def build_gradio_app() -> gr.Blocks:
             # -----------------------------------------------------------------
             with gr.Tab("AI Assistant", id="assistant"):
                 gr.Markdown(
-                    "Ask questions about **ReviewSense AI**, datasets, NLP techniques, or your analyzed reviews — "
-                    "or type **`Analyze: <review>`** to test a sentence directly in chat. "
-                    "Click any redirect button below the reply to jump straight to that section."
+                    "Ask any question about **ReviewSense AI**, datasets, or model performance — "
+                    "type **`Analyze: <review>`** to evaluate a review in chat, or type "
+                    "**`navigate to <page>`** / **`redirect to <page>`** (e.g., *navigate to Live Analyzer*) to jump straight to a section."
                 )
 
                 chatbot = gr.Chatbot(
-                    label="ReviewSense AI Assistant",
+                    label="ReviewSense AI Concierge",
                     value=[
                         {
                             "role": "assistant",
                             "content": (
-                                "Hi! I'm the **ReviewSense AI Assistant**. "
-                                "Click any common question below or type your own — I can explain the project "
-                                "and redirect you directly to the right section."
+                                "Welcome to **ReviewSense AI**. "
+                                "Ask any of the 10 common questions below or type your own—and type "
+                                "**`navigate to ...`** or **`redirect to ...`** whenever you want me to open another page for you."
                             ),
                         }
                     ],
@@ -768,29 +1298,22 @@ def build_gradio_app() -> gr.Blocks:
                 with gr.Row():
                     chat_input = gr.Textbox(
                         label="Ask a question",
-                        placeholder="Ask about ReviewSense AI, model accuracy, datasets, or type 'Analyze: ...'",
+                        placeholder="Ask about ReviewSense AI, type 'Analyze: ...', or 'navigate to Live Analyzer'",
                         scale=5,
                         show_label=False,
                     )
                     chat_send_btn = gr.Button("Send", variant="primary", scale=1)
 
-                # Dynamic redirect buttons updated after each chatbot reply
-                with gr.Row():
-                    redir_home_btn = gr.Button("🏠 Go to Home", size="sm")
-                    redir_live_btn = gr.Button("⚡ Go to Live Analyzer", size="sm")
-                    redir_batch_btn = gr.Button("📄 Go to Batch CSV", size="sm")
-                    redir_about_btn = gr.Button("📊 Go to About & Models", size="sm")
-
                 gr.Markdown("**Common Questions (click to ask):**")
                 starter_items = list(STARTER_SUGGESTIONS.items())
                 starter_btns: list[tuple[gr.Button, str]] = []
-                for row_start in range(0, len(starter_items), 3):
+                for row_start in range(0, len(starter_items), 5):
                     with gr.Row():
-                        for label, full_q in starter_items[row_start : row_start + 3]:
+                        for label, full_q in starter_items[row_start : row_start + 5]:
                             btn = gr.Button(label, size="sm")
                             starter_btns.append((btn, full_q))
 
-                clear_chat_btn = gr.Button("Clear Chat", size="sm", variant="secondary")
+                clear_chat_btn = gr.Button("Clear Conversation", size="sm", variant="secondary")
 
             # -----------------------------------------------------------------
             # 4. ABOUT & MODELS
@@ -799,40 +1322,44 @@ def build_gradio_app() -> gr.Blocks:
                 gr.HTML(
                     """
                     <div class="rs-card">
-                        <h3 style="margin-top:0;color:#F8FAFC;">About ReviewSense AI</h3>
-                        <p style="color:#CBD5E1;line-height:1.6;margin-bottom:0;">
-                            <strong>ReviewSense AI</strong> is a bilingual restaurant review analysis portal developed for
-                            <strong>BAXI 3413 — Natural Language Processing</strong> (UTeM, Semester 1 2026/2027).
-                            It processes formal and informal reviews in <strong>English</strong>, <strong>Bahasa Melayu</strong>,
-                            and <strong>Malaysian Manglish</strong> to predict overall 3-class sentiment
-                            (<em>Positive / Neutral / Negative</em>) and clause-level aspect sentiment for
+                        <div class="rs-section-title" style="margin-top:0;">Platform Overview</div>
+                        <h3 style="margin:4px 0 10px 0;">About ReviewSense AI</h3>
+                        <p style="color:#1E324B;line-height:1.72;margin-bottom:0;">
+                            <strong>ReviewSense AI</strong> is an intelligent bilingual restaurant review analysis
+                            platform built for hospitality brands, cafés, and food businesses. It automatically
+                            analyzes customer feedback in <strong>English</strong> and <strong>Bahasa Melayu</strong>,
+                            transforming unstructured dining reviews into clear overall sentiment
+                            (<em>Positive, Neutral, or Negative</em>) and actionable aspect-level ratings across
                             <strong>Food, Service, Price, and Ambience</strong>.
                         </p>
                     </div>
                     <div class="rs-grid-3">
                         <div class="rs-card" style="margin-bottom:0;">
-                            <div style="font-weight:600;color:#F8FAFC;margin-bottom:6px;">1. Text Pre-Processing</div>
-                            <div style="font-size:0.86rem;color:#94A3B8;line-height:1.5;">
-                                URL/mention cleaning, elongation reduction, Malay numeral-2 reduplication expansion
-                                (<code>sedap2</code> → <code>sedap-sedap</code>), SMS/Gen-Z slang normalization
-                                (<code>mknan</code>, <code>bishe</code>, <code>dorg</code>, <code>padu</code>),
-                                and negation preservation.
+                            <div class="rs-pillar-num">I.</div>
+                            <div class="rs-pillar-title">Smart Bilingual Understanding</div>
+                            <div class="rs-pillar-body">
+                                Automatically identifies English and Bahasa Melayu reviews, cleans noisy text,
+                                standardizes everyday dining expressions, and preserves critical negation words
+                                so customer intent is never misunderstood.
                             </div>
                         </div>
                         <div class="rs-card" style="margin-bottom:0;">
-                            <div style="font-weight:600;color:#F8FAFC;margin-bottom:6px;">2. Features &amp; Modeling</div>
-                            <div style="font-size:0.86rem;color:#94A3B8;line-height:1.5;">
-                                Compares Classical ML (<strong>70k word+char TF-IDF</strong> with Logistic Regression
-                                and Calibrated LinearSVC) against Multilingual Transformers
-                                (<strong>12-layer XLM-RoBERTa</strong> &amp; <strong>6-layer DistilmBERT</strong>).
+                            <div class="rs-pillar-num">II.</div>
+                            <div class="rs-pillar-title">Multi-Model Sentiment Intelligence</div>
+                            <div class="rs-pillar-body">
+                                Powered by a fine-tuned multilingual Transformer (<strong>XLM-RoBERTa</strong>)
+                                benchmarked alongside fast classical machine learning models
+                                (<strong>Logistic Regression</strong>, <strong>LinearSVC</strong>, and
+                                <strong>DistilmBERT</strong>) for dependable polarity scoring.
                             </div>
                         </div>
                         <div class="rs-card" style="margin-bottom:0;">
-                            <div style="font-weight:600;color:#F8FAFC;margin-bottom:6px;">3. Discourse &amp; Aspects</div>
-                            <div style="font-size:0.86rem;color:#94A3B8;line-height:1.5;">
-                                Uses contrastive discourse markers (<code>but</code>, <code>tapi</code>, <code>however</code>)
-                                to split mixed reviews into clauses so <em>Food: Positive</em> and <em>Service: Negative</em>
-                                are scored independently.
+                            <div class="rs-pillar-num">III.</div>
+                            <div class="rs-pillar-title">Aspect-Level Opinion Breakdown</div>
+                            <div class="rs-pillar-body">
+                                Evaluates mixed customer feedback clause by clause across
+                                <strong>Food, Service, Price, and Ambience</strong>, helping operators pinpoint
+                                standout dishes and service gaps from single reviews or bulk CSV files.
                             </div>
                         </div>
                     </div>
@@ -840,47 +1367,23 @@ def build_gradio_app() -> gr.Blocks:
                 )
 
                 gr.Markdown("### 5 Open Datasets (26,025 Deduplicated Reviews)")
-                gr.Dataframe(value=_build_datasets_dataframe(), interactive=False)
+                gr.Dataframe(value=_build_datasets_dataframe(), interactive=False, show_label=False)
 
                 gr.Markdown("### Model Performance Benchmark (3,904 Held-Out Test Reviews)")
-                gr.Dataframe(value=_build_models_dataframe(metrics), interactive=False)
+                gr.Dataframe(value=_build_models_dataframe(metrics), interactive=False, show_label=False)
 
+                gr.Markdown("### Visual Model Evaluation")
                 with gr.Row():
                     with gr.Column(scale=3):
                         gr.Plot(
                             value=build_model_comparison_figure(metrics),
-                            label="Overall & Bahasa Melayu Comparison",
+                            show_label=False,
                         )
                     with gr.Column(scale=2):
                         gr.Plot(
                             value=build_confusion_matrix_figure(metrics),
-                            label="Winning Model Confusion Matrix",
+                            show_label=False,
                         )
-
-                gr.HTML(
-                    """
-                    <div class="rs-grid-3" style="grid-template-columns:1fr 1fr;margin-top:8px;">
-                        <div class="rs-card" style="margin-bottom:0;">
-                            <div style="font-weight:600;color:#10B981;margin-bottom:6px;">System Strengths</div>
-                            <ul style="color:#CBD5E1;font-size:0.87rem;line-height:1.6;margin:0;padding-left:18px;">
-                                <li>Handles English, Bahasa Melayu, SMS slang, and Manglish in one unified pipeline.</li>
-                                <li>Zero-leakage 70/15/15 split across 26,025 real reviews from 5 open sources.</li>
-                                <li>Clause-level aspect scoring separates mixed praise and complaints cleanly.</li>
-                                <li>Automatically selects the best available model on GPU or CPU environments.</li>
-                            </ul>
-                        </div>
-                        <div class="rs-card" style="margin-bottom:0;">
-                            <div style="font-weight:600;color:#F59E0B;margin-bottom:6px;">Known Limitations</div>
-                            <ul style="color:#CBD5E1;font-size:0.87rem;line-height:1.6;margin:0;padding-left:18px;">
-                                <li>Implicit sarcasm and irony remain difficult for 3-class sentiment classifiers.</li>
-                                <li>Part of the Bahasa Melayu corpus includes general consumer commentary.</li>
-                                <li>Rare regional dialect spellings outside the slang lexicon rely on subword fallback.</li>
-                                <li>Free CPU cloud hosts run fast TF-IDF baselines (~70.5%) instead of 1.05 GB XLM-RoBERTa.</li>
-                            </ul>
-                        </div>
-                    </div>
-                    """
-                )
 
         # ---------------------------------------------------------------------
         # EVENT HANDLERS
@@ -900,18 +1403,10 @@ def build_gradio_app() -> gr.Blocks:
         def _go_about():
             return _resolve_target_tabs("about")
 
-        # Home navigation
         home_go_live.click(_go_live, outputs=[main_tabs, analyzer_tabs])
         home_go_chat.click(_go_chat, outputs=[main_tabs, analyzer_tabs])
         home_go_about.click(_go_about, outputs=[main_tabs, analyzer_tabs])
 
-        # Chatbot redirect buttons
-        redir_home_btn.click(_go_home, outputs=[main_tabs, analyzer_tabs])
-        redir_live_btn.click(_go_live, outputs=[main_tabs, analyzer_tabs])
-        redir_batch_btn.click(_go_batch, outputs=[main_tabs, analyzer_tabs])
-        redir_about_btn.click(_go_about, outputs=[main_tabs, analyzer_tabs])
-
-        # Live Analyzer
         for btn, (_, sample_text) in zip(sample_btns, QUICK_SAMPLES):
             btn.click(lambda t=sample_text: t, outputs=[review_input])
 
@@ -919,7 +1414,7 @@ def build_gradio_app() -> gr.Blocks:
             clean = (text or "").strip()
             if not clean:
                 return (
-                    '<div class="rs-card" style="color:#F59E0B;">Please enter a restaurant review or click one of the sample buttons above.</div>',
+                    '<div class="rs-card" style="color:#8C6A24;text-align:center;font-weight:600;">Please enter a restaurant review or click one of the sample buttons above.</div>',
                     None,
                 )
             analyzer = get_analyzer()
@@ -947,12 +1442,11 @@ def build_gradio_app() -> gr.Blocks:
         clear_btn.click(
             lambda: (
                 "",
-                '<div class="rs-card" style="color:#94A3B8;">Cleared. Enter a review and click <strong>Analyze Review</strong>.</div>',
+                '<div class="rs-card" style="color:#3B4C63;text-align:center;">Cleared. Enter a review and click <strong>Analyze Review</strong>.</div>',
             ),
             outputs=[review_input, live_output_html],
         )
 
-        # Batch CSV Analyzer
         def _execute_batch(df: pd.DataFrame, source_name: str):
             text_col = str(df.columns[0])
             for col in df.columns:
@@ -988,7 +1482,7 @@ def build_gradio_app() -> gr.Blocks:
         def _run_batch_upload(file_path: str | None):
             if not file_path:
                 return (
-                    '<div class="rs-card" style="color:#F59E0B;">Please upload a `.csv` file first, or click <strong>Run 10-Review Demo CSV</strong>.</div>',
+                    '<div class="rs-card" style="color:#8C6A24;text-align:center;font-weight:600;">Please upload a `.csv` file first, or click <strong>Run 10-Review Demo CSV</strong>.</div>',
                     pd.DataFrame(),
                     gr.update(visible=False),
                     None,
@@ -1006,7 +1500,6 @@ def build_gradio_app() -> gr.Blocks:
             outputs=[batch_summary_html, batch_table, batch_download, last_batch_state],
         )
 
-        # AI Assistant
         def _chat_respond(
             user_text: str,
             history: list[dict[str, Any]],
@@ -1015,7 +1508,7 @@ def build_gradio_app() -> gr.Blocks:
         ):
             prompt = (user_text or "").strip()
             if not prompt:
-                return history, ""
+                return history, "", gr.skip(), gr.skip()
 
             ctx = AssistantContext(
                 eda_summary=eda,
@@ -1029,39 +1522,40 @@ def build_gradio_app() -> gr.Blocks:
             analyzer = get_analyzer() if needs_inline else None
             reply = answer_assistant_query(prompt, ctx=ctx, analyzer=analyzer)
 
-            bot_md = reply.answer_markdown
-            if reply.recommended_pages:
-                links = ", ".join(f"**{label}**" for _, label, _ in reply.recommended_pages)
-                bot_md += f"\n\n---\n*Quick redirect buttons below:* {links}"
-
             new_history = list(history or [])
             new_history.append({"role": "user", "content": prompt})
-            new_history.append({"role": "assistant", "content": bot_md})
-            return new_history, ""
+            new_history.append({"role": "assistant", "content": reply.answer_markdown})
+
+            # Navigate ONLY when the user explicitly used 'navigate' or 'redirect'
+            if reply.navigate_to in ("home", "live", "batch", "about"):
+                main_upd, sub_upd = _resolve_target_tabs(reply.navigate_to)
+                return new_history, "", main_upd, sub_upd
+
+            return new_history, "", gr.skip(), gr.skip()
 
         chat_send_btn.click(
             _chat_respond,
             inputs=[chat_input, chatbot, last_live_state, last_batch_state],
-            outputs=[chatbot, chat_input],
+            outputs=[chatbot, chat_input, main_tabs, analyzer_tabs],
         )
         chat_input.submit(
             _chat_respond,
             inputs=[chat_input, chatbot, last_live_state, last_batch_state],
-            outputs=[chatbot, chat_input],
+            outputs=[chatbot, chat_input, main_tabs, analyzer_tabs],
         )
 
         for btn, full_q in starter_btns:
             btn.click(
                 lambda h, lp, bp, q=full_q: _chat_respond(q, h, lp, bp),
                 inputs=[chatbot, last_live_state, last_batch_state],
-                outputs=[chatbot, chat_input],
+                outputs=[chatbot, chat_input, main_tabs, analyzer_tabs],
             )
 
         clear_chat_btn.click(
             lambda: [
                 {
                     "role": "assistant",
-                    "content": "Chat cleared! Ask me any question about **ReviewSense AI** or click a common question below.",
+                    "content": "Conversation cleared. Ask any question about **ReviewSense AI** or choose a common question below.",
                 }
             ],
             outputs=[chatbot],
@@ -1071,16 +1565,17 @@ def build_gradio_app() -> gr.Blocks:
 
 
 def launch_gradio(share: bool = False, server_port: int = 7860) -> None:
-    """Launch the ReviewSense AI Gradio portal."""
+    """Launch the ReviewSense AI Pearl Regal Heritage Gradio portal."""
     demo = build_gradio_app()
     theme = gr.themes.Base(
-        primary_hue="indigo",
-        secondary_hue="blue",
-        neutral_hue="slate",
+        primary_hue="amber",
+        secondary_hue="stone",
+        neutral_hue="stone",
     )
     demo.launch(
         theme=theme,
         css=CUSTOM_CSS,
+        head=LUXURY_HEAD_HTML,
         server_port=server_port,
         share=share,
         inbrowser=True,

@@ -15,6 +15,7 @@ from src.nlp.assistant_engine import (
     STARTER_SUGGESTIONS,
     AssistantContext,
     answer_assistant_query,
+    detect_navigation_target,
 )
 from src.ui.batch import (
     analyze_dataframe_reviews,
@@ -109,9 +110,32 @@ class TestGroundedAssistant(unittest.TestCase):
         base.update(overrides)
         return AssistantContext(**base)
 
-    def test_has_at_least_5_starter_queries(self) -> None:
-        self.assertGreaterEqual(len(STARTER_SUGGESTIONS), 5)
-        self.assertLessEqual(len(STARTER_SUGGESTIONS), 10)
+    def test_has_exactly_10_common_questions_and_keyword_answers(self) -> None:
+        self.assertEqual(len(STARTER_SUGGESTIONS), 10)
+        ctx = self._ctx()
+        for q in STARTER_SUGGESTIONS.values():
+            reply = answer_assistant_query(q, ctx)
+            self.assertTrue(len(reply.answer_markdown) > 20)
+            self.assertIsNone(reply.navigate_to)
+
+    def test_navigation_triggers_strictly_on_navigate_or_redirect_only(self) -> None:
+        # Must trigger ONLY on 'navigate' or 'redirect'
+        self.assertEqual(detect_navigation_target("navigate to live analyzer"), "live")
+        self.assertEqual(detect_navigation_target("Please redirect me to Batch CSV"), "batch")
+        self.assertEqual(detect_navigation_target("navigate to about & models"), "about")
+        self.assertEqual(detect_navigation_target("redirect to home"), "home")
+
+        # Must NOT trigger without the words 'navigate' or 'redirect'
+        self.assertIsNone(detect_navigation_target("go to live analyzer"))
+        self.assertIsNone(detect_navigation_target("open batch csv"))
+        self.assertIsNone(detect_navigation_target("show me about & models"))
+        self.assertIsNone(detect_navigation_target("Which model is best?"))
+
+        # Verify end-to-end AssistantReply sets navigate_to cleanly
+        nav_reply = answer_assistant_query("redirect to Live Analyzer", self._ctx())
+        self.assertEqual(nav_reply.navigate_to, "live")
+        non_nav_reply = answer_assistant_query("go to Live Analyzer", self._ctx())
+        self.assertIsNone(non_nav_reply.navigate_to)
 
     def test_refuses_to_invent_when_nothing_analyzed(self) -> None:
         reply = answer_assistant_query("Summarize my analyzed reviews", self._ctx())

@@ -1,156 +1,138 @@
-# ReviewSense AI — System Manual
+# ReviewSense AI — System & Installation Manual
 
-**Course:** BAXI 3413 — Natural Language Processing (Semester 1, Session 2026/2027)  
-**Institution:** Faculty of Artificial Intelligence and Cyber Security, Universiti Teknikal Malaysia Melaka (UTeM)  
-**Application:** ReviewSense AI `v1.0.0` — Bilingual (English, Bahasa Melayu & Malaysian Manglish) Restaurant Review Sentiment & Aspect Analysis Portal  
-**Interface Framework:** Gradio (`gr.Blocks`)
-
----
-
-## 1. System Overview
-
-**ReviewSense AI** is an end-to-end Natural Language Processing (NLP) web portal that analyzes restaurant reviews written in **English (`en`)**, **Bahasa Melayu (`ms`)**, and **Malaysian Manglish / code-switched text (`mixed`)**.
-
-The portal is organized into **4 streamlined sections**:
-1. **Home** — Project introduction, verified corpus/model statistics, and quick navigation buttons.
-2. **Review Analyzer** *(2 inner tabs)*:
-   - **Live Analyzer** — Single-review sentiment classification (`Positive`, `Neutral`, `Negative`), automatic language detection, clause-level aspect sentiment (`Food`, `Service`, `Price`, `Ambience`), probability bars, and a plain-language explanation.
-   - **Batch CSV** — Upload a UTF-8 `.csv` review file (or run the built-in 10-review bilingual demo), view summary KPIs and results table, and download the annotated CSV.
-3. **AI Assistant (Chatbot)** — Grounded conversational guide handling **9 common project/portal queries**, inline review testing (`Analyze: <review>`), and working redirect buttons that jump straight to the relevant tab.
-4. **About & Models** — System overview, BAXI 3413 NLP techniques (Text Pre-Processing, TF-IDF Feature Engineering, Text Classification, Neural Language Models, Discourse Analysis), 5 open dataset sources (`26,025` deduplicated reviews), 4-model benchmark comparison chart/table, winning model confusion matrix (`XLM-RoBERTa`), and strengths/limitations.
+**Application:** ReviewSense AI `v1.0.0`  
+**Purpose:** Bilingual (**English** & **Bahasa Melayu**) Restaurant Review Sentiment and Aspect Analysis Web Portal  
+**Web Interface:** Gradio (`app.py`)
 
 ---
 
-## 2. System Requirements
+## 1. Quick Overview
 
-### Hardware Requirements
+**ReviewSense AI** analyzes restaurant customer reviews in **English** and **Bahasa Melayu**, returning:
+- **Overall Sentiment:** `Positive`, `Neutral`, or `Negative` with confidence scores
+- **Aspect-Level Opinions:** Independent ratings for **Food**, **Service**, **Price**, and **Ambience**
+- **Batch CSV Processing:** Analyze spreadsheets of reviews and download annotated CSV results
+- **AI Assistant (Chatbot):** Answers 10 common questions about ReviewSense AI and navigates directly to any page when asked using **`navigate`** or **`redirect`**
 
-| Component | Minimum (CPU Mode — TF-IDF Models) | Recommended (GPU Mode — All 4 Models incl. XLM-RoBERTa) |
+---
+
+## 2. Necessary Files Checklist (Before Installing)
+
+Make sure your `ReviewSense-AI` project folder contains these necessary files before running setup:
+
+### A. Required Core Files (Must Be Present)
+
+| File / Folder | Purpose | Status |
 | --- | --- | --- |
-| **Processor** | Dual-core CPU (Intel i3 / Ryzen 3 or newer) | Quad-core CPU or better |
-| **RAM** | 4 GB | 8 GB or higher |
-| **GPU** | Not required | NVIDIA GPU with ≥ 4 GB VRAM (tested on RTX 2050) |
-| **Disk Space** | ~500 MB | ~4.5 GB (includes Transformer model weights & PyTorch CUDA) |
-| **Internet** | Optional (required only for initial install or `--share` demo link) | Optional |
+| `app.py` | Main entry point that launches the Gradio web portal | **Required** |
+| `requirements.txt` | List of Python packages for standard CPU installation | **Required** |
+| `requirements-local-gpu.txt` | List of Python packages for NVIDIA GPU + Transformer mode | **Required for GPU** |
+| `config/settings.py` | Paths, sentiment labels, and model configuration | **Required** |
+| `src/` | All NLP, preprocessing, model, batch, chatbot, and Gradio UI code | **Required** |
+| `assets/header_bg.jpg` | Luxury restaurant banner image displayed behind the portal header | **Required** |
+| `saved_models/tfidf_logreg_sentiment.joblib` | Trained TF-IDF + Logistic Regression sentiment model (`70.49%` acc) | **Required** |
+| `saved_models/tfidf_svm_sentiment.joblib` | Trained TF-IDF + Calibrated LinearSVC sentiment model (`70.24%` acc) | **Required** |
+| `saved_models/tfidf_logreg_aspects.joblib` | Trained 4-aspect detector (`Food`, `Service`, `Price`, `Ambience`) | **Required** |
+| `saved_models/evaluation_metrics.json` | Verified test benchmark scores & confusion matrix counts | **Required** |
+| `data/processed/eda_summary.json` | Verified dataset counts displayed on Home & About pages | **Required** |
+| `data/processed/reviews_preprocessed.csv` | Preprocessed bilingual corpus (`26,025` reviews) | **Required** |
 
-### Software Requirements
-- **Operating System:** Windows 10/11 (primary tested environment), macOS, or Linux
-- **Python:** Version **3.11 – 3.13** (`3.13.5` used during development)
-- **Web Browser:** Any modern browser (Google Chrome, Microsoft Edge, Firefox, Safari)
-- **Package Manager:** `pip` (bundled with Python)
+### B. Optional Large Transformer Model Folders (For Flagship 76.43% Accuracy)
 
-### Key Python Dependencies
-- **Standard / CPU Install (`requirements.txt`):** `gradio>=5.0.0`, `pandas`, `requests`, `scikit-learn`, `joblib`, `matplotlib`
-- **Full GPU Install (`requirements-local-gpu.txt`):** Adds `torch==2.11.0+cu128`, `transformers`, and `pyarrow` for fine-tuning and running `XLM-RoBERTa` and `DistilmBERT` locally.
+Because these two folders exceed GitHub's 100 MB single-file limit, they are shared separately (e.g., via Google Drive / ZIP):
 
----
+| Folder | Size | Purpose |
+| --- | --- | --- |
+| `saved_models/xlmr_sentiment/` | `~1.05 GB` | Flagship 12-layer XLM-RoBERTa model (`76.43%` test accuracy) |
+| `saved_models/distilmbert_sentiment/` | `~519 MB` | Preserved 6-layer DistilmBERT baseline (`67.42%` test accuracy) |
 
-## 3. Project Folder Structure
-
-```text
-ReviewSense-AI/
-├── app.py                        # Main Gradio portal entry point (--check / --share / --port)
-├── requirements.txt              # Standard CPU + Gradio dependencies
-├── requirements-local-gpu.txt    # Full CUDA 12.8 GPU + Transformer dependencies
-├── README.md                     # Project overview & quickstart
-├── config/
-│   └── settings.py               # Centralized labels, paths, and model constants
-├── data/
-│   ├── raw/                      # Original downloaded datasets (excluded from Git)
-│   └── processed/
-│       ├── reviews_preprocessed.csv   # 26,025 cleaned bilingual reviews
-│       └── eda_summary.json           # Verified dataset & cleaning statistics
-├── saved_models/
-│   ├── tfidf_logreg_sentiment.joblib  # Classical ML baseline (70.49% acc)
-│   ├── tfidf_svm_sentiment.joblib     # Classical ML baseline (70.24% acc)
-│   ├── tfidf_logreg_aspects.joblib    # Multi-label 4-aspect detector
-│   ├── evaluation_metrics.json        # Verified 3,904-row test evaluation metrics
-│   ├── xlmr_sentiment/                # 12-layer XLM-RoBERTa weights (~1.05 GB, optional/local)
-│   └── distilmbert_sentiment/         # 6-layer DistilmBERT weights (~519 MB, optional/local)
-├── src/
-│   ├── data/                     # Dataset loading, validation, aspect tagging
-│   ├── preprocessing/            # Cleaning, Malay/Gen-Z slang normalization, language ID
-│   ├── models/                   # Classical ML, Transformer training/inference, evaluation
-│   ├── nlp/                      # Unified analyzer, discourse aspect sentiment, chatbot engine
-│   └── ui/
-│       ├── gradio_ui.py          # 4-section dark-themed Gradio portal & charts
-│       └── batch.py              # Batch CSV inference & KPI summarization
-├── scripts/
-│   ├── build_dataset.py          # Rebuild unified 5-source dataset
-│   ├── preprocess_dataset.py     # Clean, normalize & run EDA
-│   └── train_and_evaluate.py     # Train & evaluate all models
-├── docs/
-│   ├── SYSTEM_MANUAL.md          # This setup & user manual
-│   ├── MODEL_EVALUATION.md       # Full benchmark report
-│   ├── EDA_REPORT.md             # Exploratory Data Analysis report
-│   └── PROJECT_SPEC.md           # Project specification & schema
-└── tests/
-    ├── test_setup.py             # Entry-point & package smoke tests
-    ├── test_dataset_stage1.py    # Schema, tagging & leakage tests
-    ├── test_preprocessing_stage2.py   # Slang, negation & language ID tests
-    ├── test_models_stage3.py     # Model artifact & inference tests
-    └── test_dashboard_stage4.py  # Gradio build, batch & chatbot tests
-```
+> **Important:** If you do **not** copy these two folders, ReviewSense AI **still works automatically** using `TF-IDF + Logistic Regression` (`70.49%` accuracy) with zero errors or configuration changes.
 
 ---
 
-## 4. Installation & Setup Guide
+## 3. System Requirements
 
-### Step 1: Obtain the Project Source Code
-- **From GitHub:**
+| Requirement | Standard Mode (Any PC / CPU) | Full Transformer Mode (Recommended GPU) |
+| --- | --- | --- |
+| **Operating System** | Windows 10/11, macOS, or Linux | Windows 10/11 or Linux |
+| **Python Version** | **Python 3.11, 3.12, or 3.13** *(tested on 3.13.5)* | **Python 3.11 – 3.13** |
+| **RAM** | 4 GB minimum | 8 GB or higher |
+| **GPU** | Not needed | NVIDIA GPU with ≥ 4 GB VRAM (tested on RTX 2050) |
+| **Disk Space** | ~500 MB free | ~4.5 GB free |
+| **Browser** | Chrome, Edge, Firefox, or Safari | Chrome, Edge, Firefox, or Safari |
+
+---
+
+## 4. Easy Step-by-Step Installation Guide
+
+### Step 1: Install Python (Skip if Already Installed)
+1. Download **Python 3.11–3.13** from [python.org/downloads](https://www.python.org/downloads/).
+2. On Windows, check the box **"Add python.exe to PATH"** at the bottom of the installer before clicking **Install Now**.
+3. Verify Python works by opening **PowerShell** (or **Command Prompt**) and typing:
+   ```powershell
+   python --version
+   ```
+
+---
+
+### Step 2: Get the Project Folder
+Choose **one** method:
+- **Option 1 (From ZIP):** Right-click the submitted ZIP file → **Extract All...** → note the extracted folder path (e.g., `C:\Projects\ReviewSense-AI`).
+- **Option 2 (From GitHub):** Open PowerShell and run:
   ```powershell
   git clone https://github.com/ZutraAsterisk7/Review-Sense-AI-Powered.git
   cd Review-Sense-AI-Powered
   ```
-- **Or from the submitted ZIP:** Extract the ZIP archive and open **PowerShell** (or **Command Prompt**) inside the `ReviewSense-AI` folder.
 
-### Step 2: Create and Activate a Virtual Environment
+---
 
-**Windows (PowerShell):**
+### Step 3: Open Terminal Inside the Project Folder
+In Windows PowerShell or Command Prompt, navigate into the project folder:
+```powershell
+cd C:\Projects\ReviewSense-AI
+```
+*(Replace with your actual extracted path if different.)*
+
+---
+
+### Step 4: Create a Virtual Environment (`.venv`)
+Run this once to keep all libraries isolated and clean:
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
 ```
 
-**Windows (Command Prompt):**
-```cmd
-python -m venv .venv
-.venv\Scripts\activate.bat
+---
+
+### Step 5: Install Required Libraries
+
+Pick **Option A** (easiest, works on every laptop) OR **Option B** (if you have an NVIDIA GPU and the Transformer model folders):
+
+#### Option A — Standard Setup (Easiest · ~2 Minutes · Any Laptop)
+```powershell
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-**macOS / Linux:**
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
+#### Option B — Full NVIDIA GPU + XLM-RoBERTa Setup
+1. Extract `xlmr_sentiment` and `distilmbert_sentiment` into `saved_models/` so you have:
+   - `saved_models\xlmr_sentiment\config.json` & `model.safetensors`
+   - `saved_models\distilmbert_sentiment\config.json` & `model.safetensors`
+2. Install GPU dependencies:
+   ```powershell
+   .\.venv\Scripts\python.exe -m pip install --upgrade pip
+   .\.venv\Scripts\python.exe -m pip install -r requirements-local-gpu.txt
+   ```
 
-### Step 3: Install Required Python Libraries
+*(macOS / Linux users: replace `.\.venv\Scripts\python.exe` with `./.venv/bin/python`.)*
 
-- **Option A — Standard / Fast CPU Setup (Recommended for any laptop without an NVIDIA GPU):**
-  ```powershell
-  pip install -r requirements.txt
-  ```
-  *(Runs `TF-IDF + Logistic Regression` at `70.49%` test accuracy automatically with zero GPU needed.)*
+---
 
-- **Option B — Full GPU Setup (Recommended if you have an NVIDIA GPU and the Transformer folders):**
-  ```powershell
-  pip install -r requirements-local-gpu.txt
-  ```
-  *(Enables the flagship `12-layer XLM-RoBERTa` at `76.43%` test accuracy and `DistilmBERT`.)*
-
-### Step 4: Optional — Add Transformer Model Folders
-Because GitHub rejects single files larger than 100 MB, the two large Transformer weight folders are distributed separately via Google Drive (if provided by the group). To enable **XLM-RoBERTa** and **DistilmBERT** locally, extract them into:
-- `saved_models/xlmr_sentiment/`
-- `saved_models/distilmbert_sentiment/`
-
-If these folders are absent, **ReviewSense AI automatically falls back** to `tfidf_logreg` with no code changes or errors.
-
-### Step 5: Verify the Installation
+### Step 6: Verify Everything Is Ready
 Run the built-in health check:
 ```powershell
 .\.venv\Scripts\python.exe app.py --check
 ```
-Expected output ends with:
+You should see:
 ```text
 Stage 4 Web Portal  : Ready (Gradio — launch with `python app.py`)
 Status: All ReviewSense AI modules verified and ready.
@@ -158,97 +140,69 @@ Status: All ReviewSense AI modules verified and ready.
 
 ---
 
-## 5. Running the System
+## 5. How to Run the System
 
-### Local Mode (Standard)
+### Launch Locally (Standard)
 ```powershell
 cd C:\Projects\ReviewSense-AI
 .\.venv\Scripts\python.exe app.py
 ```
-Your default browser will open automatically at **`http://127.0.0.1:7860`**.
+1. Wait a few seconds for the server to start.
+2. Your browser will open automatically to **`http://127.0.0.1:7860`** (open it manually in Chrome/Edge if it does not auto-open).
+3. Keep the terminal window open while using the portal.
 
-### Public Presentation Mode (Free 72-Hour Share Link)
+### Launch with a Free Public Share Link (Valid 72 Hours)
 ```powershell
 .\.venv\Scripts\python.exe app.py --share
 ```
-Gradio prints a temporary public URL such as `https://xxxxxxxx.gradio.live` that anyone (including lecturers on their own devices) can open while your laptop stays on.
+Gradio will display a public `https://xxxxxxxx.gradio.live` URL that anyone can open from any device.
 
-### Custom Port
+### Use a Different Port (If `7860` Is Busy)
 ```powershell
 .\.venv\Scripts\python.exe app.py --port 7861
 ```
 
-### Stopping the Server
-Click inside the terminal window running the app and press **`Ctrl + C`**.
+### Stop the Application
+Click inside the terminal window and press **`Ctrl + C`**.
 
 ---
 
-## 6. User Guide (Portal Sections)
+## 6. How to Use the Portal
 
-### 1. Home
-- Displays the product overview, verified corpus size (**26,025 reviews**), winning test accuracy (**76.4%** with `XLM-RoBERTa`), and standardized slang token count (**7,212 tokens**).
-- Click **Analyze a Review**, **Ask AI Assistant**, or **About & Models** to jump directly to any section.
-
-### 2. Review Analyzer
-Contains two inner tabs:
-- **Live Analyzer:**
-  1. Click one of the 5 quick sample buttons (`English`, `Bahasa Melayu`, `Malay SMS Slang`, `Malaysian Manglish`, `Gen-Z Malay Slang`) **or** type any restaurant review.
-  2. Click **Analyze Review**.
-  3. View the **overall sentiment badge**, **confidence %**, **detected language**, **4 aspect cards** (`Food`, `Service`, `Price`, `Ambience`) with quoted evidence clauses, **sentiment probability bars**, and a concise **plain-language explanation**.
-- **Batch CSV:**
-  1. Click **Run 10-Review Demo CSV** for an instant demonstration, **or** upload any UTF-8 `.csv` containing a text column (e.g., `review_text`, `text`, `review`, or `comment`) and click **Analyze Uploaded CSV**.
-  2. Review the summary KPIs (**Reviews Processed**, **Positive Share**, **Top Complaint Aspect**) and full results table.
-  3. Click the generated file under **Download Analyzed CSV** to export predictions.
-
-### 3. AI Assistant (Chatbot)
-- Click any of the **9 common question buttons** or type your own question (e.g., model accuracy, datasets, Malay slang handling, CSV format, limitations, or session review summary).
-- Type **`Analyze: <your review>`** to run the live NLP model directly inside the chat window.
-- Click any **Go to ...** redirect button below the chat (`Home`, `Live Analyzer`, `Batch CSV`, `About & Models`) to jump straight to that tab.
-- The assistant is strictly **evidence-grounded**—if no review or CSV has been analyzed yet, it reports that clearly instead of fabricating insights.
-
-### 4. About & Models
-- Summarizes the BAXI 3413 NLP techniques implemented (*Text Pre-Processing*, *TF-IDF Feature Engineering*, *Text Classification*, *Neural Language Models*, and *Discourse Analysis*).
-- Lists all **5 open datasets** (`26,025` deduplicated reviews, zero cross-split leakage).
-- Shows the **4-model held-out test benchmark** (`3,904` unseen reviews), a **comparison bar chart**, a **confusion matrix heatmap** for the winning model (`XLM-RoBERTa`), and **Strengths & Known Limitations**.
+1. **Home**
+   - Displays the overview of ReviewSense AI, verified dataset/accuracy cards, and quick shortcut buttons to every section.
+2. **Review Analyzer**
+   - **Live Analyzer:** Click any **English** or **Bahasa Melayu** sample button (or type your own review) and click **Analyze Review** to inspect overall polarity, detected language, 4 aspect cards (`Food`, `Service`, `Price`, `Ambience`), confidence bars, and explanation.
+   - **Batch CSV:** Click **Run 10-Review Demo CSV** or upload any UTF-8 `.csv` with a review text column (`review_text`, `text`, `review`, `comment`, or `feedback`), click **Analyze Uploaded CSV**, inspect the table, and download the annotated `.csv`.
+3. **AI Assistant**
+   - Click any of the **10 Common Questions** or type your own question (keyword-matched across product overview, languages, single review analysis, aspects, Batch CSV, best model, datasets, preprocessing, navigation help, and session review summary).
+   - Type **`Analyze: <your review>`** to analyze a review right inside the chat.
+   - **Chat-Driven Navigation:** Include the word **`navigate`** or **`redirect`** plus a destination to switch tabs automatically:
+     - `navigate to Home`
+     - `navigate to Live Analyzer`
+     - `redirect to Batch CSV`
+     - `redirect to About & Models`
+4. **About & Models**
+   - Presents the platform overview, 3 core system capabilities, the 5 open datasets table (`26,025` reviews), the 4-model benchmark table (`3,904` held-out test reviews), the **Model Performance Comparison** bar chart, and the **Confusion Matrix** for the winning model (`XLM-RoBERTa`).
 
 ---
 
-## 7. Running Automated Tests
+## 7. Running Automated Tests (Optional)
 
-To verify dataset integrity, bilingual preprocessing, trained models, chatbot grounding, and the Gradio UI build:
+To verify all modules, models, preprocessing, chatbot logic, and the Gradio UI:
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
-Expected result: **`Ran 32 tests ... OK`**.
 
 ---
 
-## 8. Troubleshooting Common Issues
+## 8. Troubleshooting
 
-| Issue | Cause | Solution |
-| --- | --- | --- |
-| `Activate.ps1 cannot be loaded` (PowerShell) | Windows execution policy | Run `.\.venv\Scripts\python.exe app.py` directly without activating, or use Command Prompt (`.venv\Scripts\activate.bat`). |
-| `Address already in use` on port `7860` | Another app instance is already running | Close the old terminal (`Ctrl + C`) or run `.\.venv\Scripts\python.exe app.py --port 7861`. |
-| App uses `Logistic Regression` instead of `XLM-RoBERTa` | `saved_models/xlmr_sentiment/` or `torch` is not present | Expected automatic fallback. Place `xlmr_sentiment/` inside `saved_models/` and install `requirements-local-gpu.txt` to enable XLM-RoBERTa. |
-| CSV upload shows error | Missing text column or non-UTF-8 encoding | Save the CSV as **UTF-8** and include a column named `review_text`, `text`, `review`, or `comment`. |
-| Browser does not open automatically | OS browser launch restriction | Open Chrome/Edge manually and navigate to `http://127.0.0.1:7860`. |
-
----
-
-## 9. Optional: Reproducing Dataset & Training Pipeline
-
-If the full raw datasets are placed inside `data/raw/`, the pipeline can be reproduced in order:
-```powershell
-.\.venv\Scripts\python.exe scripts\build_dataset.py
-.\.venv\Scripts\python.exe scripts\preprocess_dataset.py
-.\.venv\Scripts\python.exe scripts\train_and_evaluate.py
-```
-
----
-
-## 10. Pre-Submission Checklist (Due: 2 January 2027, 5:00pm)
-
-- [ ] Name the submission folder with your **Group Name**.
-- [ ] Sub-folder `1) Presentation Slides/` — contains slides covering Introduction, Data Collection & Model Development, Techniques, Conclusion (Strengths/Weaknesses/Reflection), and Demo.
-- [ ] Sub-folder `2) Program Code/` — contains the project source code, `requirements.txt`, and this **System Manual** ([docs/SYSTEM_MANUAL.md](file:///c:/Projects/ReviewSense-AI/docs/SYSTEM_MANUAL.md)).
-- [ ] Zip the folder and upload to **ULearn / OneDrive** before **2 January 2027, 5:00pm**.
+| Problem | Simple Fix |
+| --- | --- |
+| `'python' is not recognized` | Re-run the Python installer and check **"Add python.exe to PATH"**, then open a new PowerShell window. |
+| PowerShell blocks `Activate.ps1` | Skip activation completely and run commands directly with `.\.venv\Scripts\python.exe ...` as shown above. |
+| `Address already in use` on port `7860` | Stop the old terminal (`Ctrl + C`) or run `.\.venv\Scripts\python.exe app.py --port 7861`. |
+| Header banner photo does not appear | Confirm `assets\header_bg.jpg` exists inside your `ReviewSense-AI` folder and refresh (`Ctrl + F5`). |
+| Active engine shows `Logistic Regression` instead of `XLM-RoBERTa` | Normal CPU fallback when `saved_models\xlmr_sentiment\` or `torch` is not installed. Follow **Option B** in Step 5 to enable XLM-RoBERTa. |
+| CSV upload fails | Ensure the file is saved as **UTF-8 CSV** and contains at least one text column (`review_text`, `text`, `review`, or `comment`). |
